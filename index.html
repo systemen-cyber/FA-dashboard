@@ -686,6 +686,7 @@ body.klantmodus #ds-titel{font-size:30px}
     <label>Persoon<select id="mf-persoon"><option>Stijn</option><option>Timo</option><option>Kevin</option><option>Lars</option></select></label>
     <label>Bruto marge (€)<input id="mf-bedrag" type="number" step="1" required></label>
     <label>Soort<select id="mf-soort"><option></option><option>Voortraject</option><option>Ontwerptraject</option><option>Realisatie</option><option>Project zonder ontwerp</option><option>Apparatuur en materiaal</option></select></label>
+    <label>Bron<select id="mf-bron"></select></label>
     <label class="full">Notitie<input id="mf-notitie"></label>
     <div class="full row"><button class="btn primary" type="submit">Opslaan</button><span style="flex:1"></span><button class="btn danger" type="button" id="mf-del" hidden>Verwijderen</button></div>
   </form>
@@ -867,7 +868,7 @@ function bronVan(l){const src=String(l.bron||"").toLowerCase().trim(),med=String
 const BRON_OPTIES=["Meta ads","Google organisch","Google Ads","Instagram organisch","Instagram bio","Instagram volgend","Facebook organisch","YouTube","ChatGPT","Bing","Direct (website)","LinkedIn","TikTok","Netwerk","Aanbeveling","Inkomend belletje","Beurs","Koud bellen","Koude mail","Onbekend (geen bron)"];
 const KOSTEN_BRONNEN=["Meta ads","Google Ads","LinkedIn","TikTok","YouTube","Beurs","Koude mail","Algemeen marketing",...BRON_OPTIES.filter(b=>!["Meta ads","Google Ads","LinkedIn","TikTok","YouTube","Beurs","Koude mail","Onbekend (geen bron)"].includes(b))];
 const UITGAAND=new Set(["Koud bellen","Koude mail"]);
-const STOPW=new Set("gyms sportschool sportcentrum studio fitness voortraject realisatie design materiaal directe handel website ebook starten pilates boutique verkoopkans club health personal training performance group".split(" "));
+const STOPW=new Set("gyms sportschool sportcentrum studio fitness voortraject realisatie design materiaal directe handel website ebook starten pilates boutique verkoopkans club health personal training performance group coaching sports center academy".split(" "));
 const tokens=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!STOPW.has(w));
 function gedeeld(a,b){const A=new Set(tokens(a));return new Set(tokens(b).filter(w=>A.has(w))).size}
 function lijkt(a,b){return gedeeld(a,b)>=1}
@@ -879,8 +880,14 @@ function intakeBron(i){const b=String(i.bron||"").trim();
   const l=S.leads.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||S.leads.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);
   if(l)return bronVan(l);
   return OUD_BRON[b]||"Onbekend (geen bron)"}
-// Bron van een deal: via de intake met dezelfde klantnaam
-function margeBron(x){const i=S.intakes.find(i=>lijkt(i.klant,x.deal));return i?intakeBron(i):"Onbekend (geen bron)"}
+// Bron van een deal: 1) de bron die bij de deal is gekozen, 2) via de intake met dezelfde klantnaam,
+// 3) zonder intake de lead met dezelfde naam (voorrang voor een lead die in Odoo gewonnen is en een bron heeft)
+function margeBron(x){const h=String(x.bron||"").trim();if(h)return h;
+  const i=S.intakes.find(i=>lijkt(i.klant,x.deal));if(i)return intakeBron(i);
+  const won=l=>{const v=l.verrijking||{};return v.status==="gewonnen"||v.vervolgStatus==="gewonnen"};
+  const L=S.leads.filter(l=>l.type!=="E-book"&&lijkt(l.naam,x.deal)).map(l=>({l,b:bronVan(l)}));
+  const k=L.find(o=>won(o.l)&&o.b!=="Onbekend (geen bron)")||L.find(o=>o.b!=="Onbekend (geen bron)");
+  return k?k.b:"Onbekend (geen bron)"}
 function periode(){const m=S.month,j=S.bronRange==="j";return {j,m,label:j?"januari t/m "+monthLabel(m):monthLabel(m),in:d=>{d=String(d||"").slice(0,7);return j?(d.slice(0,4)===m.slice(0,4)&&d<=m):d===m}}}
 function funnelData(){const P=periode();
   const L=S.leads.filter(l=>P.in(l.datum)),I=S.intakes.filter(i=>P.in(i.datumIngepland||i.createdAt)),M=S.marge.filter(x=>P.in(x.datum));
@@ -928,7 +935,7 @@ function renderFunnel(){const F=funnelData();
   $("bron-funnel").innerHTML=rows.length?`<table><thead><tr><th>Bron</th><th class="r">Leads</th><th class="r">Intakes</th><th class="r">Lead → intake</th><th class="r">Voortrajecten</th><th class="r">Realisaties</th><th class="r">Bruto marge</th></tr></thead><tbody>${rows.map(r=>{const bad=r.bron===worst;const c=r.l?r.i/r.l:null;const cls=c==null?"none":bad?"bad":c<A.gem*.6?"warn":"good";
     return `<tr data-bron="${esc(r.bron)}"${bad?' style="background:var(--badbg)"':""}><td data-bk="alles"><b>${esc(r.bron)}</b>${UITGAAND.has(r.bron)?' <span class="muted" style="font-size:11px">uitgaand</span>':""}${bad?' <span class="pill bad" style="font-size:11px">verst achter</span>':""}</td><td class="r num"${r.l?' data-bk="l"':""}>${z(r.l)}</td><td class="r num"${r.i?' data-bk="i"':""}>${z(r.i)}</td><td class="r">${r.l&&r.bron!=="Onbekend (geen bron)"?`<span class="pill ${cls}">${pctS(r.i,r.l)}</span>`:'<span class="muted">–</span>'}</td><td class="r num"${r.v?' data-bk="v"':""}>${z(r.v)}</td><td class="r num"${r.r?' data-bk="r"':""}>${z(r.r)}</td><td class="r num"${r.marge?' data-bk="m"':""}>${r.marge?eurK(r.marge):'<span class="muted">–</span>'}</td></tr>`}).join("")}
     <tr data-bron=""><td><b>Totaal</b></td><td class="r num"${tot.l?' data-bk="l"':""}><b>${tot.l}</b></td><td class="r num"${tot.i?' data-bk="i"':""}><b>${tot.i}</b></td><td class="r"><b>${pctS(tot.i,tot.l)}</b></td><td class="r num"${tot.v?' data-bk="v"':""}><b>${tot.v}</b></td><td class="r num"${tot.r?' data-bk="r"':""}><b>${tot.r}</b></td><td class="r num"${tot.marge?' data-bk="m"':""}><b>${eurK(tot.marge)}</b></td></tr></tbody></table>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">Klik op een bron of getal om te zien om wie het gaat. De bron van een intake is wat bij de intake is gekozen. Staat daar Website of E-book, dan zoek ik de lead met dezelfde naam op. Deals koppel ik via de klantnaam aan de intake.</p>`:`<div class="empty">Nog geen gegevens in ${esc(F.P.label)}.</div>`}
+    <p class="muted" style="font-size:12px;margin:8px 0 0">Klik op een bron of getal om te zien om wie het gaat. De bron van een intake is wat bij de intake is gekozen. Staat daar Website of E-book, dan zoek ik de lead met dezelfde naam op. De bron van een deal is wat bij de deal is gekozen; anders via de klantnaam de intake, en zonder intake de lead met dezelfde naam.</p>`:`<div class="empty">Nog geen gegevens in ${esc(F.P.label)}.</div>`}
 function renderKosten(){const F=funnelData();
   const rows=bronRijen(F).filter(r=>r.kosten||r.l||r.marge).sort((a,b)=>b.kosten-a.kosten||b.l-a.l);
   const K=rows.reduce((a,r)=>a+r.kosten,0),Lc=F.L.length,Ic=F.I.length,Mg=F.M.reduce((a,x)=>a+(+x.bedrag||0),0);
@@ -943,6 +950,7 @@ function renderKosten(){const F=funnelData();
     :`<h3>Kosten toevoegen</h3><p class="muted" style="font-size:13px">Kosten worden ingevuld door Stijn, Sil, Timo of Jeroen.</p>`;
   const list=S.kosten.filter(k=>F.P.in(k.maand)).sort((a,b)=>String(b.maand).localeCompare(String(a.maand))||(+b.bedrag||0)-(+a.bedrag||0));
   $("ks-list").innerHTML=list.length?`<table><thead><tr><th>Maand</th><th>Bron</th><th>Omschrijving</th><th class="r">Bedrag</th><th>Herkomst</th><th></th></tr></thead><tbody>${list.map(k=>`<tr><td>${esc(monthLabel(k.maand))}</td><td>${esc(k.bron)}</td><td class="muted">${esc(k.omschrijving||"")}</td><td class="r num">${eur(k.bedrag)}</td><td>${String(k.id).startsWith("exact-")?'<span class="chip">Exact</span>':'<span class="chip">Handmatig</span>'}</td><td class="r">${S.canEdit&&!String(k.id).startsWith("exact-")?`<button class="btn ghost" data-ks-del="${esc(k.id)}" style="padding:4px 10px;font-size:12px">Verwijderen</button>`:""}</td></tr>`).join("")}</tbody></table>`:`<div class="empty">Nog geen kosten ingevuld voor ${esc(F.P.label)}.</div>`}
+(function(){const m=document.getElementById("mf-bron");if(m)m.innerHTML='<option value="">Automatisch (via intake of lead)</option>'+BRON_OPTIES.filter(b=>b!=="Onbekend (geen bron)").map(b=>`<option>${b}</option>`).join("")})();
 (function(){const sel=document.getElementById("if-bron");if(sel)sel.innerHTML="<option></option>"+BRON_OPTIES.map(b=>`<option>${b}</option>`).join("")+["Website","Instagram","E-book"].map(b=>`<option value="${b}">${b} (oud)</option>`).join("")})();
 document.addEventListener("submit",async e=>{if(e.target.id!=="ks-form")return;e.preventDefault();
   const d={maand:$("ks-maand").value,bron:$("ks-bron").value,bedrag:+$("ks-bedrag").value||0,omschrijving:$("ks-oms").value.trim(),door:(S.meName||"").split(" ")[0],bronType:"handmatig",createdAt:new Date().toISOString()};
@@ -1465,6 +1473,7 @@ function editIntake(id){const i=S.intakes.find(x=>x.id===id);if(!i)return;openDr
 function resetIntForm(){S.editInt=null;$("int-form").reset();$("if-ingepland").value=today();$("if-del").hidden=true}
 function editMarge(id){const x=S.marge.find(r=>r.id===id);if(!x)return;openDrawer("marge",true);S.editMg=id;
   $("mf-deal").value=x.deal||"";$("mf-datum").value=x.datum||"";$("mf-persoon").value=x.persoon||"Stijn";$("mf-bedrag").value=x.bedrag??"";$("mf-soort").value=x.soort||"";$("mf-notitie").value=x.notitie||"";
+  {const sb=$("mf-bron"),b=x.bron||"";if(b&&![...sb.options].some(o=>o.value===b))sb.add(new Option(b,b));sb.value=b}
   $("mf-del").hidden=false;$("mf-del").textContent="Verwijderen"}
 function resetMgForm(){S.editMg=null;$("mg-form").reset();$("mf-datum").value=today();$("mf-del").hidden=true}
 
@@ -1485,7 +1494,7 @@ $("int-form").addEventListener("submit",async e=>{e.preventDefault();
 $("if-del").onclick=async e=>{if(await del("intakes",S.editInt,e.currentTarget))closeDrawer()};
 $("mg-form").addEventListener("submit",async e=>{e.preventDefault();
   const old=S.editMg?S.marge.find(x=>x.id===S.editMg):null;
-  const d={deal:$("mf-deal").value.trim(),datum:$("mf-datum").value,persoon:$("mf-persoon").value,bedrag:+$("mf-bedrag").value||0,soort:$("mf-soort").value,notitie:$("mf-notitie").value.trim(),createdBy:old?.createdBy||S.meId||null,createdAt:old?.createdAt||new Date().toISOString()};
+  const d={deal:$("mf-deal").value.trim(),datum:$("mf-datum").value,persoon:$("mf-persoon").value,bedrag:+$("mf-bedrag").value||0,soort:$("mf-soort").value,bron:$("mf-bron").value,notitie:$("mf-notitie").value.trim(),createdBy:old?.createdBy||S.meId||null,createdAt:old?.createdAt||new Date().toISOString()};
   const wasNew=!S.editMg;if(await save("marge",S.editMg,d)){closeDrawer();if(wasNew)FAFX.celebrate({type:"marge",bedrag:d.bedrag,soort:d.soort,klant:d.deal,wie:d.persoon});else toast("Bijgewerkt")}});
 $("mf-del").onclick=async e=>{if(await del("marge",S.editMg,e.currentTarget))closeDrawer()};
 $("lead-form").addEventListener("submit",async e=>{e.preventDefault();
