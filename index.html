@@ -679,6 +679,7 @@ body.klantmodus #ds-titel{font-size:30px}
     <label>Wat doet FA?<select id="if-wat"><option></option><option>Turn-key</option><option>Ontwerp</option><option>Interieur</option><option>Verbouwing</option><option>Apparatuur</option></select></label>
     <label>Uitkomst<select id="if-uitkomst"><option>Gepland</option><option>Gehouden</option><option>Voortraject verkocht</option><option>Project zonder ontwerp</option><option>Afgevallen</option><option>No-show</option></select></label>
     <label>Plaats<input id="if-plaats"></label>
+    <label>Land<select id="if-land"><option value="">Automatisch (via de lead)</option><option value="nederland">Nederland</option><option value="belgie">België</option><option value="overig">Overig</option></select></label>
     <label class="check full"><input id="if-icp" type="checkbox"> Binnen ICP (ca. €100k+ budget en pand in zicht)</label>
     <label class="full">Notities<textarea id="if-notities"></textarea></label>
     <div class="full row"><button class="btn primary" type="submit">Intake opslaan</button><span style="flex:1"></span><button class="btn danger" type="button" id="if-del" hidden>Verwijderen</button></div>
@@ -891,7 +892,7 @@ S.all={leads:[],intakes:[],marge:[]};S.projAll=null;
 S.land=(()=>{try{const v=localStorage.getItem("fa-land");return LANDEN[v]?v:"alle"}catch(e){return "alle"}})();
 function landGroep(v){v=v||"onbekend";return v==="duitsland"?"overig":(LANDEN[v]?v:"overig")}
 function leadLand(l){const v=l&&l.verrijking;return landGroep(v&&v.land)}
-function intakeLand(i,L){const l=L.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||L.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);return l?leadLand(l):"onbekend"}
+function intakeLand(i,L){if(i.land&&LANDEN[i.land])return landGroep(i.land);const l=L.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||L.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);return l?leadLand(l):"onbekend"}
 function margeLand(x,L,I){const i=I.find(i=>lijkt(i.klant,x.deal));if(i)return intakeLand(i,L);
   const won=l=>{const v=l.verrijking||{};return v.status==="gewonnen"||v.vervolgStatus==="gewonnen"};
   const c=L.filter(l=>l.type!=="E-book"&&lijkt(l.naam,x.deal));const k=c.find(won)||c[0];return k?leadLand(k):"onbekend"}
@@ -904,12 +905,13 @@ function applyLand(){const f=S.land||"alle",A=S.all,L=A.leads,I=A.intakes,M=A.ma
 function landUitkomst(v){const s=[v.status,v.vervolgStatus];return s.includes("gewonnen")?"gewonnen":s.includes("open")?"open":"verloren"}
 function renderLandBlok(){const el=$("land-blok");if(!el)return;const jr=String(S.month||curMonth()).slice(0,4),tot=String(S.month||curMonth());
   const L=S.all.leads.filter(l=>{const d=String(l.datum||"").slice(0,7);return d.slice(0,4)===jr&&d<=tot&&!(l.verrijking||{}).vervolgVan});
+  const IB={};S.all.intakes.forEach(i=>{const b=+i.budget||0;if(!b)return;const A=S.all.leads;const l=A.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||A.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);if(l)IB[l.id]=Math.max(IB[l.id]||0,b)});
   const R={};["nederland","belgie","overig","onbekend"].forEach(k=>R[k]={n:0,i:0,w:0,v:0,o:0,b:0,bw:0});
   L.forEach(l=>{const v=l.verrijking||{},r=R[leadLand(l)];r.n++;const u=landUitkomst(v);
     if(v.intake){r.i++;if(u==="gewonnen")r.w++;else if(u==="verloren")r.v++;else r.o++}
-    if((+v.budget||0)>=250000){r.b++;if(u==="gewonnen")r.bw++}});
+    if(Math.max(+v.budget||0,IB[l.id]||0)>=250000){r.b++;if(u==="gewonnen")r.bw++}});
   const pct=r=>r.w+r.v?Math.round(r.w/(r.w+r.v)*100)+"%":"–";
-  el.innerHTML=`<div style="margin-bottom:6px"><h3>Per land</h3><div class="muted" style="font-size:12px">Januari t/m ${monthLabel(tot)}. Aanvragen zonder vervolgkansen. Winst % = gewonnen / (gewonnen + verloren) van aanvragen die de intake haalden; open telt niet mee. Budget vanaf 250k = hoogste budget in Odoo van de aanvraag of een vervolgkans. Land komt uit Odoo (Land van herkomst, verplicht vanaf intake); Duitsland valt onder Overig. Onbekend is vooral e-books die de intake niet haalden.</div></div>
+  el.innerHTML=`<div style="margin-bottom:6px"><h3>Per land</h3><div class="muted" style="font-size:12px">Januari t/m ${monthLabel(tot)}. Aanvragen zonder vervolgkansen. Winst % = gewonnen / (gewonnen + verloren) van aanvragen die de intake haalden; open telt niet mee. Budget vanaf 250k = hoogste budget van de aanvraag of een vervolgkans in Odoo, of het budget bij de intake in de cockpit. Land komt uit Odoo (Land van herkomst, verplicht vanaf intake); is dat leeg, dan afgeleid uit adres, telefoonnummer of e-mail. Duitsland valt onder Overig.</div></div>
   <div class="tbl"><table><thead><tr><th>Land</th><th class="r">Aanvragen</th><th class="r">Intake</th><th class="r">Gewonnen</th><th class="r">Verloren</th><th class="r">Open</th><th class="r">Winst %</th><th class="r">Budget vanaf 250k</th><th class="r">Daarvan gewonnen</th></tr></thead><tbody>${Object.entries(R).map(([k,r])=>`<tr${S.land===k?' style="font-weight:600"':""}><td>${LANDEN[k]}</td><td class="r num">${r.n}</td><td class="r num">${r.i}</td><td class="r num">${r.w}</td><td class="r num">${r.v}</td><td class="r num">${r.o}</td><td class="r num"><b>${pct(r)}</b></td><td class="r num">${r.b}</td><td class="r num">${r.bw}</td></tr>`).join("")}</tbody></table></div>`}
 const OUD_BRON={"Instagram":"Instagram organisch","LinkedIn":"LinkedIn","Netwerk":"Netwerk","Beurs":"Beurs","Inkomend belletje":"Inkomend belletje","Koud bellen":"Koud bellen","Koude mail":"Koude mail"};
 // Bron van een intake: wat het team koos; bij een oude of vage keuze (Website, E-book) de bron van de lead met dezelfde naam.
@@ -1508,7 +1510,7 @@ document.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>openDrawer(b.da
 
 function editIntake(id){const i=S.intakes.find(x=>x.id===id);if(!i)return;openDrawer("intake",true);S.editInt=id;
   $("if-klant").value=i.klant||"";$("if-door").value=i.door||"Stijn";$("if-ingepland").value=i.datumIngepland||"";$("if-afspraak").value=(i.datumAfspraak||"").slice(0,10);
-  $("if-bron").value=i.bron||"";$("if-budget").value=i.budget||"";$("if-m2").value=i.m2||"";$("if-pand").value=i.pand||"";$("if-wat").value=i.wat||"";$("if-uitkomst").value=i.uitkomst||"Gepland";$("if-plaats").value=i.plaats||"";$("if-icp").checked=!!i.icp;$("if-notities").value=i.notities||"";
+  $("if-bron").value=i.bron||"";$("if-budget").value=i.budget||"";$("if-m2").value=i.m2||"";$("if-pand").value=i.pand||"";$("if-wat").value=i.wat||"";$("if-uitkomst").value=i.uitkomst||"Gepland";$("if-plaats").value=i.plaats||"";$("if-land").value=i.land||"";$("if-icp").checked=!!i.icp;$("if-notities").value=i.notities||"";
   $("if-del").hidden=false;$("if-del").textContent="Verwijderen"}
 function resetIntForm(){S.editInt=null;$("int-form").reset();$("if-ingepland").value=today();$("if-del").hidden=true}
 function editMarge(id){const x=S.marge.find(r=>r.id===id);if(!x)return;openDrawer("marge",true);S.editMg=id;
@@ -1529,7 +1531,7 @@ async function del(path,id,btn){
 }
 $("int-form").addEventListener("submit",async e=>{e.preventDefault();
   const old=S.editInt?S.intakes.find(x=>x.id===S.editInt):null;
-  const d={klant:$("if-klant").value.trim(),door:$("if-door").value,datumIngepland:$("if-ingepland").value,datumAfspraak:$("if-afspraak").value||"",bron:$("if-bron").value,budget:+$("if-budget").value||0,m2:+$("if-m2").value||0,pand:$("if-pand").value,wat:$("if-wat").value,uitkomst:$("if-uitkomst").value,plaats:$("if-plaats").value.trim(),icp:$("if-icp").checked,notities:$("if-notities").value.trim(),type:"Intake",createdBy:old?.createdBy||S.meId||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
+  const d={klant:$("if-klant").value.trim(),door:$("if-door").value,datumIngepland:$("if-ingepland").value,datumAfspraak:$("if-afspraak").value||"",bron:$("if-bron").value,budget:+$("if-budget").value||0,m2:+$("if-m2").value||0,pand:$("if-pand").value,wat:$("if-wat").value,uitkomst:$("if-uitkomst").value,plaats:$("if-plaats").value.trim(),land:$("if-land").value,icp:$("if-icp").checked,notities:$("if-notities").value.trim(),type:"Intake",createdBy:old?.createdBy||S.meId||null,createdAt:old?.createdAt||new Date().toISOString(),updatedAt:new Date().toISOString()};
   const wasNew=!S.editInt;if(await save("intakes",S.editInt,d)){closeDrawer();if(wasNew)FAFX.celebrate({type:"intake",klant:d.klant,wie:d.door});else toast("Intake bijgewerkt")}});
 $("if-del").onclick=async e=>{if(await del("intakes",S.editInt,e.currentTarget))closeDrawer()};
 $("mg-form").addEventListener("submit",async e=>{e.preventDefault();
