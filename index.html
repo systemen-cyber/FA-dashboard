@@ -497,6 +497,7 @@ body.klantmodus #ds-titel{font-size:30px}
     <div class="mlogo"><img src="logo.png" alt="Fitness Aannemer"><span>COCKPIT</span></div>
     <div class="hello"><b id="hello">Welkom</b><span id="hello-sub"></span></div>
     <span class="sp"></span>
+    <select class="month" id="land" aria-label="Land" title="Filter op land"><option value="alle">Alle landen</option><option value="nederland">Nederland</option><option value="belgie">België</option><option value="overig">Overig</option><option value="onbekend">Onbekend</option></select>
     <select class="month" id="month" aria-label="Maand"></select>
     <button class="btn primary" id="new-btn" title="Nieuw (N)"><svg><use href="#i-plus"/></svg><span class="lbl">Nieuw</span></button>
     <button class="avbtn" id="me-btn" title="Jouw profiel en foto" hidden><img class="avatar" id="me-av" alt="Jouw profiel"></button>
@@ -504,6 +505,7 @@ body.klantmodus #ds-titel{font-size:30px}
 
   <main><div class="wrap">
     <div class="banner" id="status">Cijfers laden…</div>
+    <div class="banner" id="land-banner" hidden></div>
 
     <section data-p="overzicht">
       <div class="hero"><span class="blob" aria-hidden="true"></span><span class="blob b2" aria-hidden="true"></span>
@@ -531,6 +533,7 @@ body.klantmodus #ds-titel{font-size:30px}
       <div class="subnav" data-g="marketing"><button data-t="leads">Leads &amp; bronnen</button><button data-t="kosten">Kosten &amp; rendement</button><button data-t="socials">Socials</button></div>
       <div id="bron-alert"></div>
       <div class="grid4" id="lead-kpis"></div>
+      <div class="card" id="land-blok"></div>
       <div class="card" id="cac-blok"></div>
       <div class="card"><div class="row between" style="margin-bottom:4px;flex-wrap:wrap;gap:8px"><div><h3>Funnel per bron</h3><div class="muted" style="font-size:12px">Van lead naar intake, voortraject en realisatie. Rood = loopt het verst achter op de rest.</div></div><div class="seg fun-range"><button type="button" data-r="m">Deze maand</button><button type="button" data-r="j">Dit jaar</button></div></div><div id="bron-funnel" class="tbl" style="margin-top:8px"></div></div>
       <div class="card"><div class="row between" style="margin-bottom:4px;flex-wrap:wrap;gap:8px"><div><h3>Wat levert het op</h3><div class="muted" style="font-size:12px">Leads die in deze periode binnenkwamen en wat eruit kwam, per bron, campagne en video. Klik op een rij voor de leads, op ▸ om open te klappen.</div></div><div class="seg" id="utm-range"><button type="button" data-r="w">Deze week</button><button type="button" data-r="m">Deze maand</button><button type="button" data-r="j">Dit jaar</button></div></div><div id="utm-tabel" class="tbl" style="margin-top:8px"></div></div>
@@ -587,6 +590,7 @@ body.klantmodus #ds-titel{font-size:30px}
     <section data-p="odoo" hidden>
       <div class="ph"><div><div class="eyebrow">Sales · uit Odoo, elk half uur ververst</div><h1>Offertes &amp; pijplijn</h1></div></div>
       <div class="subnav" data-g="sales"><button data-t="intakes">Intakes</button><button data-t="marge">Bruto marge</button><button data-t="odoo">Offertes &amp; pijplijn</button></div>
+      <div class="banner" id="odoo-land" hidden>Offertes en pijplijn komen als totaal uit Odoo en zijn nog niet per land te filteren. Je ziet hier heel FA.</div>
       <div id="odoo"></div>
     </section>
 
@@ -879,6 +883,34 @@ const STOPW=new Set("gyms sportschool sportcentrum studio fitness voortraject re
 const tokens=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").split(/[^a-z0-9]+/).filter(w=>w.length>=4&&!STOPW.has(w));
 function gedeeld(a,b){const A=new Set(tokens(a));return new Set(tokens(b).filter(w=>A.has(w))).size}
 function lijkt(a,b){return gedeeld(a,b)>=1}
+// Land (sinds 14 dec): leads hebben verrijking.land uit Odoo (Land van herkomst, verplicht vanaf Inventarisatie; leadcontrole van Jeroen).
+// Intakes en deals hebben geen land: die krijgen het land van de gekoppelde lead, met dezelfde naamkoppeling als de bron. Projecten hebben land uit de workflow.
+// Duitsland valt voorlopig onder Overig. Filter staat bovenin (S.land) en filtert S.leads, S.intakes, S.marge en S.proj; de ongefilterde lijsten staan in S.all en S.projAll.
+const LANDEN={alle:"Alle landen",nederland:"Nederland",belgie:"België",overig:"Overig",onbekend:"Onbekend"};
+S.all={leads:[],intakes:[],marge:[]};S.projAll=null;
+S.land=(()=>{try{const v=localStorage.getItem("fa-land");return LANDEN[v]?v:"alle"}catch(e){return "alle"}})();
+function landGroep(v){v=v||"onbekend";return v==="duitsland"?"overig":(LANDEN[v]?v:"overig")}
+function leadLand(l){const v=l&&l.verrijking;return landGroep(v&&v.land)}
+function intakeLand(i,L){const l=L.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||L.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);return l?leadLand(l):"onbekend"}
+function margeLand(x,L,I){const i=I.find(i=>lijkt(i.klant,x.deal));if(i)return intakeLand(i,L);
+  const won=l=>{const v=l.verrijking||{};return v.status==="gewonnen"||v.vervolgStatus==="gewonnen"};
+  const c=L.filter(l=>l.type!=="E-book"&&lijkt(l.naam,x.deal));const k=c.find(won)||c[0];return k?leadLand(k):"onbekend"}
+function applyLand(){const f=S.land||"alle",A=S.all,L=A.leads,I=A.intakes,M=A.marge;
+  if(f==="alle"){S.leads=L;S.intakes=I;S.marge=M}else{S.leads=L.filter(l=>leadLand(l)===f);S.intakes=I.filter(i=>intakeLand(i,L)===f);S.marge=M.filter(x=>margeLand(x,L,I)===f)}
+  const P=S.projAll;S.proj=!P||f==="alle"?P:{...P,projecten:(P.projecten||[]).filter(p=>landGroep(p.land)===f)};
+  const b=$("land-banner");if(b){b.hidden=f==="alle";b.textContent=f==="alle"?"":`Filter: ${LANDEN[f]}. Leads, intakes, deals en projecten tonen alleen ${LANDEN[f]}. Targets, trends vóór oktober 2026, Offertes & pijplijn, CAC, Conversie en CLV blijven voor heel FA.`}
+  const o=$("odoo-land");if(o)o.hidden=f==="alle";const sel=$("land");if(sel&&sel.value!==f)sel.value=f}
+// Per land: winstpercentage vanaf intake en aanvragen met een budget vanaf 250k. Altijd alle landen naast elkaar, over het jaar van de gekozen maand.
+function landUitkomst(v){const s=[v.status,v.vervolgStatus];return s.includes("gewonnen")?"gewonnen":s.includes("open")?"open":"verloren"}
+function renderLandBlok(){const el=$("land-blok");if(!el)return;const jr=String(S.month||curMonth()).slice(0,4),tot=String(S.month||curMonth());
+  const L=S.all.leads.filter(l=>{const d=String(l.datum||"").slice(0,7);return d.slice(0,4)===jr&&d<=tot&&!(l.verrijking||{}).vervolgVan});
+  const R={};["nederland","belgie","overig","onbekend"].forEach(k=>R[k]={n:0,i:0,w:0,v:0,o:0,b:0,bw:0});
+  L.forEach(l=>{const v=l.verrijking||{},r=R[leadLand(l)];r.n++;const u=landUitkomst(v);
+    if(v.intake){r.i++;if(u==="gewonnen")r.w++;else if(u==="verloren")r.v++;else r.o++}
+    if((+v.budget||0)>=250000){r.b++;if(u==="gewonnen")r.bw++}});
+  const pct=r=>r.w+r.v?Math.round(r.w/(r.w+r.v)*100)+"%":"–";
+  el.innerHTML=`<div style="margin-bottom:6px"><h3>Per land</h3><div class="muted" style="font-size:12px">Januari t/m ${monthLabel(tot)}. Aanvragen zonder vervolgkansen. Winst % = gewonnen / (gewonnen + verloren) van aanvragen die de intake haalden; open telt niet mee. Budget vanaf 250k = hoogste budget in Odoo van de aanvraag of een vervolgkans. Land komt uit Odoo (Land van herkomst, verplicht vanaf intake); Duitsland valt onder Overig. Onbekend is vooral e-books die de intake niet haalden.</div></div>
+  <div class="tbl"><table><thead><tr><th>Land</th><th class="r">Aanvragen</th><th class="r">Intake</th><th class="r">Gewonnen</th><th class="r">Verloren</th><th class="r">Open</th><th class="r">Winst %</th><th class="r">Budget vanaf 250k</th><th class="r">Daarvan gewonnen</th></tr></thead><tbody>${Object.entries(R).map(([k,r])=>`<tr${S.land===k?' style="font-weight:600"':""}><td>${LANDEN[k]}</td><td class="r num">${r.n}</td><td class="r num">${r.i}</td><td class="r num">${r.w}</td><td class="r num">${r.v}</td><td class="r num">${r.o}</td><td class="r num"><b>${pct(r)}</b></td><td class="r num">${r.b}</td><td class="r num">${r.bw}</td></tr>`).join("")}</tbody></table></div>`}
 const OUD_BRON={"Instagram":"Instagram organisch","LinkedIn":"LinkedIn","Netwerk":"Netwerk","Beurs":"Beurs","Inkomend belletje":"Inkomend belletje","Koud bellen":"Koud bellen","Koude mail":"Koude mail"};
 // Bron van een intake: wat het team koos; bij een oude of vage keuze (Website, E-book) de bron van de lead met dezelfde naam.
 function intakeBron(i){const b=String(i.bron||"").trim();
@@ -1043,7 +1075,7 @@ function renderCac(){const el=$("cac-blok");if(!el)return;const C=S.cac;
     <div style="border:1px solid var(--line);border-radius:12px;padding:12px 14px"><div class="eyebrow">CLV / CAC ${info}</div><div class="stat num"><span class="pill ${kl(C.clvCac)}" style="font-size:inherit;border-radius:10px;padding:0 10px">${x1(C.clvCac)}</span></div><div class="muted" style="font-size:12px">${esc(C.laatsteKwartaal||"")}${C.clv!=null?` · CLV ${eur(C.clv)}`:""}</div></div>
   </div>
   ${K.length?`<div class="tbl" style="margin-top:12px"><table><thead><tr><th>Kwartaal</th><th class="r">Totale kosten</th><th class="r">Nieuwe klanten</th><th class="r">CAC</th><th class="r">CLV / CAC</th></tr></thead><tbody>${K.map(q=>`<tr${q.lopend?' style="background:var(--soft)"':""}><td><b>${esc(q.kwartaal)}</b>${q.lopend?' <span class="chip">lopend</span>':""}</td><td class="r num">${eur(q.totaleKosten)}</td><td class="r num" title="${esc((q.klanten||[]).join(", "))}">${q.nieuweKlanten??"–"}</td><td class="r num">${q.cac!=null?eur(q.cac):"–"}</td><td class="r"><span class="pill ${kl(q.clvCac)}" style="border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600">${x1(q.clvCac)}</span></td></tr>`).join("")}</tbody></table></div>`:""}`}
-function renderLeads(){renderCac();
+function renderLeads(){renderCac();renderLandBlok();
   const m=S.month,s=stats(m),L=s.L,T=s.T,j=judge(L.length,T.fa_leads,m,false);
   const cnt=k=>L.filter(l=>l.type===k).length;
   // Target offerteaanvragen: uit Targets, anders 25 per maand
@@ -1106,9 +1138,9 @@ function renderProjecten(){if(!$("pj-kpis"))return;const D=S.proj;S.pjSoort=S.pj
   $("pj-kpis").innerHTML=[dlTegel,
     ["Gem. bruto marge (lopend)",mgLop.length?eur(mgGem(mgLop)):"–",`${mgLop.length} van ${mgBasis.length} lopende projecten ingevuld`+`<div style="margin-top:8px;display:grid;grid-template-columns:1fr auto auto;gap:2px 10px;font-size:11px">${mgFase.map(f=>`<span>${esc(f.naam.replace(/ - .*/,""))}</span><span class="num" style="text-align:right;color:var(--fg)">${f.gem!=null?eur(f.gem):"–"}</span><span class="num" style="text-align:right">${f.n}</span>`).join("")}</div>`],
     ["NPS (gem. cijfer)",npsGem==null?"–":(Math.round(npsGem*10)/10).toLocaleString("nl-NL"),`${NP.length} ${NP.length===1?"antwoord":"antwoorden"} · aanbevelingsvraag 0-10`],
-    ["Conversie Design → Realisatie",CV&&CV.pct!=null?(+CV.pct).toLocaleString("nl-NL",{maximumFractionDigits:1})+"%":"–",CV?`${CV.geconverteerd||0} van ${(CV.geconverteerd||0)+(CV.afgevallen||0)} ontwerpen, laatste 12 maanden · ${CV.open||0} nog open`+((CV.geconverteerd||0)+(CV.afgevallen||0)?`<div style="font-size:11px;margin-top:4px;color:var(--muted)">Klein aantal ontwerpen: één ontwerp meer of minder verschuift het cijfer ±${Math.round(100/((CV.geconverteerd||0)+(CV.afgevallen||0)))}%. Kijk naar de trend, niet naar één maand.</div>`:""):"nog geen data",CV?"cv":null,CV&&CV.uitleg||""],
+    ["Conversie Design → Realisatie"+(S.land!=="alle"?" (alle landen)":""),CV&&CV.pct!=null?(+CV.pct).toLocaleString("nl-NL",{maximumFractionDigits:1})+"%":"–",CV?`${CV.geconverteerd||0} van ${(CV.geconverteerd||0)+(CV.afgevallen||0)} ontwerpen, laatste 12 maanden · ${CV.open||0} nog open`+((CV.geconverteerd||0)+(CV.afgevallen||0)?`<div style="font-size:11px;margin-top:4px;color:var(--muted)">Klein aantal ontwerpen: één ontwerp meer of minder verschuift het cijfer ±${Math.round(100/((CV.geconverteerd||0)+(CV.afgevallen||0)))}%. Kijk naar de trend, niet naar één maand.</div>`:""):"nog geen data",CV?"cv":null,CV&&CV.uitleg||""],
     // CLV: berekend door n8n in projecten/clv (niet opnieuw rekenen); naast Conversie, want er is (nog) geen CAC-tegel.
-    ["CLV (brutomarge per klant)",S.projClv&&S.projClv.gemiddelde!=null?eur(S.projClv.gemiddelde):"–",S.projClv?clvRegel(S.projClv):"nog geen data",S.projClv?"clv":null,S.projClv&&S.projClv.uitleg||""],
+    ["CLV (brutomarge per klant)"+(S.land!=="alle"?" (alle landen)":""),S.projClv&&S.projClv.gemiddelde!=null?eur(S.projClv.gemiddelde):"–",S.projClv?clvRegel(S.projClv):"nog geen data",S.projClv?"clv":null,S.projClv&&S.projClv.uitleg||""],
     ["Afgerond in "+jr,afJ.length,"met datum Done"]]
     .map(([k,v,sub,klik,info])=>`<div class="card"${klik?` data-pjk="${klik}" style="cursor:pointer"`:""}${info?` title="${esc(info+(klik==="cv"?" Klik voor de ontwerpen.":klik==="clv"?" Klik voor de klanten.":""))}"`:""}><div class="eyebrow">${k}${info?` <span aria-label="Uitleg" style="display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font-size:10px;font-weight:700;text-transform:none;vertical-align:1px">i</span>`:""}</div><div class="stat num">${v}</div><div class="muted" style="font-size:12px">${sub}</div></div>`).join("");
   // per fase
@@ -1444,6 +1476,7 @@ function showTab(t,push){if(!TABS.includes(t))t="overzicht";S.tab=t;document.que
 document.querySelectorAll("#menu,#bottom").forEach(n=>n.addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b)showTab(b.dataset.t,true)}));
 document.addEventListener("click",e=>{const b=e.target.closest(".subnav button[data-t]");if(b)showTab(b.dataset.t,true)});
 $("month").onchange=e=>{S.month=e.target.value;render()};
+$("land").value=S.land;$("land").onchange=e=>{S.land=LANDEN[e.target.value]?e.target.value:"alle";try{localStorage.setItem("fa-land",S.land)}catch(x){}applyLand();render()};
 
 function toast(msg){const t=$("toast");t.textContent=msg;t.hidden=false;clearTimeout(toast._t);toast._t=setTimeout(()=>t.hidden=true,2800)}
 function setStatus(msg){const b=$("status");if(!msg){b.hidden=true;return}b.hidden=false;b.textContent=msg}
@@ -1852,7 +1885,7 @@ function trendLijn(t,mnd,act,tgt,fmt){const Wd=300,H=140,pl=14,pr=52,pt=18,pb=18
 const fmtVol=(fmt,v)=>fmt===eurK?eur(v):fmt(v);
 const fmtAantal=v=>Math.round(v).toLocaleString("nl-NL");
 function renderTrends(){if(!$("ov-trends"))return;const mnd=trendMaanden();const K=S.kpi||{};
-  const val=(m,f,calc)=>{const d=K[m];if(d&&d[f]!=null&&d[f]!=="")return +d[f];return m>=KPI_LIVE_VANAF?calc(stats(m)):null};
+  const val=(m,f,calc)=>{const d=S.land==="alle"?K[m]:null;if(d&&d[f]!=null&&d[f]!=="")return +d[f];return m>=KPI_LIVE_VANAF?calc(stats(m)):null};
   const tg=(m,f,tf)=>{const T=S.targets[m]||{};if(T[tf])return +T[tf];const d=K[m];return d&&d[f+"T"]!=null&&d[f+"T"]!==""?+d[f+"T"]:null};
   const R=[["Leads (incl. offerteaanvragen)","leads","fa_leads",s=>s.leads,fmtAantal],["Intakes","intakes","fa_intakes",s=>s.intakes,fmtAantal],["Voortrajecten","voortrajecten","fa_voortrajecten",s=>s.voortrajecten,fmtAantal],["Bruto marge verkocht","marge","fa_bruto",s=>s.bruto,eurK]];
   $("ov-trends").innerHTML=R.map(([t,f,tf,c,fmt])=>trendLijn(t,mnd,mnd.map(m=>val(m,f,c)),mnd.map(m=>tg(m,f,tf)),fmt)).join("");
@@ -1919,9 +1952,9 @@ async function boot(){
   let loaded=0;const done=()=>{if(++loaded>=4){S.loaded=true;setStatus(S.readOnly?"Je kijkt mee met leesrechten. Vraag Stijn om bijdrager-rechten om zelf in te vullen.":"");setLive(true,"Live · iedereen ziet direct wijzigingen")}};
   const lost=()=>{setLive(false,"Verbinding weg");setStatus("De verbinding met de database is weggevallen. Herlaad de pagina.")};
   // Leads met telt:false (dubbel of in Odoo samengevoegd, gemarkeerd door de leadcontrole) tellen nergens mee.
-  const sub=(path,key)=>db.collection(path).onSnapshot(snap=>{S[key]=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>key!=="leads"||x.telt!==false);if(key==="leads"){S.cac=S.leads.find(x=>x.id==="cac")||null;S.leads=samenEbooks(S.leads.filter(x=>x.id!=="cac"))}render();if(!sub["_"+key]){sub["_"+key]=1;done()}},lost);
+  const sub=(path,key)=>db.collection(path).onSnapshot(snap=>{let a=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>key!=="leads"||x.telt!==false);if(key==="leads"){S.cac=a.find(x=>x.id==="cac")||null;a=samenEbooks(a.filter(x=>x.id!=="cac"))}S.all[key]=a;applyLand();render();if(!sub["_"+key]){sub["_"+key]=1;done()}},lost);
   sub("intakes","intakes");sub("marge","marge");sub("leads","leads");
-  db.collection("projecten").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="alle");S.proj=d?d.data():null;const cv=snap.docs.find(x=>x.id==="conversie-design");S.projConv=cv?cv.data():null;const clv=snap.docs.find(x=>x.id==="clv");S.projClv=clv?clv.data():null;S.projConvMaand={};snap.docs.forEach(x=>{if(String(x.id).startsWith("conversie-maand-")){const v=x.data();if(v&&v.maand)S.projConvMaand[v.maand]=v}});render()},()=>{});
+  db.collection("projecten").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="alle");S.projAll=d?d.data():null;applyLand();const cv=snap.docs.find(x=>x.id==="conversie-design");S.projConv=cv?cv.data():null;const clv=snap.docs.find(x=>x.id==="clv");S.projClv=clv?clv.data():null;S.projConvMaand={};snap.docs.forEach(x=>{if(String(x.id).startsWith("conversie-maand-")){const v=x.data();if(v&&v.maand)S.projConvMaand[v.maand]=v}});render()},()=>{});
   db.collection("kosten").onSnapshot(snap=>{S.kosten=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection("odoo_trend").onSnapshot(snap=>{S.trend=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection("orderportefeuille").onSnapshot(snap=>{S.orders=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
