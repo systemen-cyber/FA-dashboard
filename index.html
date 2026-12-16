@@ -503,7 +503,7 @@ body.klantmodus #ds-titel{font-size:30px}
     <div class="mlogo"><img src="logo.png" alt="Fitness Aannemer"><span>COCKPIT</span></div>
     <div class="hello"><b id="hello">Welkom</b><span id="hello-sub"></span></div>
     <span class="sp"></span>
-    <select class="month" id="land" aria-label="Land" title="Filter op land"><option value="alle">Alle landen</option><option value="nederland">Nederland</option><option value="belgie">België</option><option value="overig">Overig</option><option value="onbekend">Onbekend</option></select>
+    <select class="month" id="land" aria-label="Land" title="Filter op land"><option value="alle">Alle landen</option><option value="nederland">Nederland</option><option value="belgie">België</option><option value="overig">Overig</option></select>
     <select class="month" id="month" aria-label="Maand"></select>
     <button class="btn primary" id="new-btn" title="Nieuw (N)"><svg><use href="#i-plus"/></svg><span class="lbl">Nieuw</span></button>
     <button class="avbtn" id="me-btn" title="Jouw profiel en foto" hidden><img class="avatar" id="me-av" alt="Jouw profiel"></button>
@@ -895,16 +895,17 @@ function lijkt(a,b){return gedeeld(a,b)>=1}
 // Land (sinds 14 dec): leads hebben verrijking.land uit Odoo (Land van herkomst, verplicht vanaf Inventarisatie; leadcontrole van Jeroen).
 // Intakes en deals hebben geen land: die krijgen het land van de gekoppelde lead, met dezelfde naamkoppeling als de bron. Projecten hebben land uit de workflow.
 // Duitsland valt voorlopig onder Overig. Filter staat bovenin (S.land) en filtert S.leads, S.intakes, S.marge en S.proj; de ongefilterde lijsten staan in S.all en S.projAll.
-const LANDEN={alle:"Alle landen",nederland:"Nederland",belgie:"België",overig:"Overig",onbekend:"Onbekend"};
+const LANDEN={alle:"Alle landen",nederland:"Nederland",belgie:"België",overig:"Overig"};
 S.all={leads:[],intakes:[],marge:[]};S.projAll=null;
 S.land=(()=>{try{const v=localStorage.getItem("fa-land");return LANDEN[v]?v:"alle"}catch(e){return "alle"}})();
-function landGroep(v){v=v||"onbekend";return v==="duitsland"?"overig":(LANDEN[v]?v:"overig")}
+// Geen land bekend = Nederland (aangenomen): ruim 90% van de bekende leads is Nederlands. Onbekend bestaat sinds 16 dec niet meer.
+function landGroep(v){if(!v||v==="onbekend")return "nederland";return v==="duitsland"?"overig":(LANDEN[v]?v:"overig")}
 function leadLand(l){const v=l&&l.verrijking;return landGroep(v&&v.land)}
-function intakeLand(i,L){if(i.land&&LANDEN[i.land])return landGroep(i.land);const l=L.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||L.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);return l?leadLand(l):"onbekend"}
+function intakeLand(i,L){if(i.land&&LANDEN[i.land])return landGroep(i.land);const l=L.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||L.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);return l?leadLand(l):landGroep(null)}
 function margeLand(x,L,I){if(x.land&&LANDEN[x.land])return landGroep(x.land);const i=I.find(i=>lijkt(i.klant,x.deal));if(i)return intakeLand(i,L);
   const won=l=>{const v=l.verrijking||{};return v.status==="gewonnen"||v.vervolgStatus==="gewonnen"};
   // zonder intake alleen een lead met minstens twee gedeelde woorden (één woord als "hyrox" koppelde Hyrox Box Chaam aan een Belgische lead)
-  const c=L.filter(l=>l.type!=="E-book"&&gedeeld(l.naam,x.deal)>=2);const k=c.find(won)||c[0];return k?leadLand(k):"onbekend"}
+  const c=L.filter(l=>l.type!=="E-book"&&gedeeld(l.naam,x.deal)>=2);const k=c.find(won)||c[0];return k?leadLand(k):landGroep(null)}
 function applyLand(){const f=S.land||"alle",A=S.all,L=A.leads,I=A.intakes,M=A.marge;
   if(f==="alle"){S.leads=L;S.intakes=I;S.marge=M}else{S.leads=L.filter(l=>leadLand(l)===f);S.intakes=I.filter(i=>intakeLand(i,L)===f);S.marge=M.filter(x=>margeLand(x,L,I)===f)}
   const P=S.projAll;S.proj=!P||f==="alle"?P:{...P,projecten:(P.projecten||[]).filter(p=>landGroep(p.land)===f)};
@@ -916,22 +917,22 @@ let LANDBLOK={};
 function renderLandBlok(){const el=$("land-blok");if(!el)return;const jr=String(S.month||curMonth()).slice(0,4),tot=String(S.month||curMonth());
   const L=S.all.leads.filter(l=>{const d=String(l.datum||"").slice(0,7);return d.slice(0,4)===jr&&d<=tot&&!(l.verrijking||{}).vervolgVan});
   const IB={};S.all.intakes.forEach(i=>{const b=+i.budget||0;if(!b)return;const A=S.all.leads;const l=A.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||A.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);if(l)IB[l.id]=Math.max(IB[l.id]||0,b)});
-  const R={};["nederland","belgie","overig","onbekend"].forEach(k=>R[k]={n:[],i:[],w:[],v:[],o:[],b:[],bw:[]});
+  const R={};["nederland","belgie","overig"].forEach(k=>R[k]={n:[],i:[],w:[],v:[],o:[],b:[],bw:[]});
   L.forEach(l=>{const v=l.verrijking||{},r=R[leadLand(l)];r.n.push(l);const u=landUitkomst(v);
     if(v.intake){r.i.push(l);if(u==="gewonnen")r.w.push(l);else if(u==="verloren")r.v.push(l);else r.o.push(l)}
     if(Math.max(+v.budget||0,IB[l.id]||0)>=250000){r.b.push(l);if(u==="gewonnen")r.bw.push(l)}});
   LANDBLOK={R,IB,periode:"januari t/m "+monthLabel(tot)};
   const pct=r=>r.w.length+r.v.length?Math.round(r.w.length/(r.w.length+r.v.length)*100)+"%":"–";
   const cel=(k,f,r)=>`<td class="r num"><span class="lb-k" data-lb="${k}|${f}" title="Klik om te zien om wie het gaat">${r[f].length}</span></td>`;
-  el.innerHTML=`<div style="margin-bottom:6px"><h3>Per land</h3><div class="muted" style="font-size:12px">Januari t/m ${monthLabel(tot)} (de cockpit telt leads vanaf 1 januari 2026). Aanvragen zonder vervolgkansen. Winst % = gewonnen / (gewonnen + verloren) van aanvragen die de intake haalden; open telt niet mee. Budget vanaf 250k = hoogste budget van de aanvraag of een vervolgkans in Odoo, of het budget bij de intake in de cockpit. Land komt uit Odoo (Land van herkomst, verplicht vanaf intake); is dat leeg, dan afgeleid uit adres, telefoonnummer of e-mail. Duitsland valt onder Overig. Klik op een getal om te zien om wie het gaat.</div></div>
+  el.innerHTML=`<div style="margin-bottom:6px"><h3>Per land</h3><div class="muted" style="font-size:12px">Januari t/m ${monthLabel(tot)} (de cockpit telt leads vanaf 1 januari 2026). Aanvragen zonder vervolgkansen. Winst % = gewonnen / (gewonnen + verloren) van aanvragen die de intake haalden; open telt niet mee. Budget vanaf 250k = hoogste budget van de aanvraag of een vervolgkans in Odoo, of het budget bij de intake in de cockpit. Land komt uit Odoo (Land van herkomst, verplicht vanaf intake); is dat leeg, dan afgeleid uit adres, telefoonnummer of e-mail, en zonder enig gegeven telt een aanvraag als Nederland (aangenomen). Duitsland valt onder Overig. Klik op een getal om te zien om wie het gaat.</div></div>
   <div class="tbl"><table><thead><tr><th>Land</th><th class="r">Aanvragen</th><th class="r">Intake</th><th class="r">Gewonnen</th><th class="r">Verloren</th><th class="r">Open</th><th class="r">Winst %</th><th class="r">Budget vanaf 250k</th><th class="r">Daarvan gewonnen</th></tr></thead><tbody>${Object.entries(R).map(([k,r])=>`<tr${S.land===k?' style="font-weight:600"':""}><td>${LANDEN[k]}</td>${cel(k,"n",r)}${cel(k,"i",r)}${cel(k,"w",r)}${cel(k,"v",r)}${cel(k,"o",r)}<td class="r num"><b>${pct(r)}</b></td>${cel(k,"b",r)}${cel(k,"bw",r)}</tr>`).join("")}</tbody></table></div>`}
 const LB_TITEL={n:"Aanvragen",i:"Intake gehaald",w:"Gewonnen",v:"Verloren",o:"Open (na intake)",b:"Budget vanaf 250k",bw:"Budget vanaf 250k, gewonnen"};
 function landBlokDetail(k,f){const D=LANDBLOK.R&&LANDBLOK.R[k];if(!D)return;const rows=D[f].slice().sort((a,b)=>String(b.datum).localeCompare(String(a.datum)));
   const odooUrl=l=>{const m=/^odoo-(\d+)$/.exec(l.id||"");const id=l.odooId||(m&&m[1]);return id?"https://fitness-aannemer.odoo.com/odoo/crm/"+id:null};
   const uit=v=>{const u=landUitkomst(v||{});return `<span class="chip">${u}</span>`};
   const html=rows.length?`<div class="tbl"><table><thead><tr><th>Aanvraag</th><th>Datum</th><th>Type</th><th>Fase</th><th>Uitkomst</th><th class="r">Budget</th><th>Land</th></tr></thead><tbody>${rows.map(l=>{const v=l.verrijking||{},u=odooUrl(l),bud=Math.max(+v.budget||0,LANDBLOK.IB[l.id]||0);
-    return `<tr><td>${u?`<a href="${u}" target="_blank" rel="noopener">${esc(l.naam)}</a>`:esc(l.naam)}${v.vervolgNaam?`<div class="muted" style="font-size:12px">${esc(v.vervolgNaam)}</div>`:""}</td><td class="num">${dLabel(l.datum)}</td><td>${esc(l.type||"")}</td><td>${esc(v.fase||"")}</td><td>${uit(v)}</td><td class="r num">${bud?eur(bud):"–"}</td><td>${LANDEN[leadLand(l)]}${v.landAfgeleid?' <span class="muted" style="font-size:11px">(afgeleid)</span>':""}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">Geen aanvragen.</div>`;
-  openDetail(`${LANDEN[k]}: ${LB_TITEL[f]} (${rows.length})`,`${LANDBLOK.periode}. Klik op een naam om de kans in Odoo te openen. Klopt het land niet, pas het dan in Odoo aan bij Land van herkomst; de cockpit neemt het binnen het uur over. Afgeleid = land niet ingevuld in Odoo, bepaald uit adres, telefoon of e-mail.`,html)}
+    return `<tr><td>${u?`<a href="${u}" target="_blank" rel="noopener">${esc(l.naam)}</a>`:esc(l.naam)}${v.vervolgNaam?`<div class="muted" style="font-size:12px">${esc(v.vervolgNaam)}</div>`:""}</td><td class="num">${dLabel(l.datum)}</td><td>${esc(l.type||"")}</td><td>${esc(v.fase||"")}</td><td>${uit(v)}</td><td class="r num">${bud?eur(bud):"–"}</td><td>${LANDEN[leadLand(l)]}${(()=>{const a=!v.land?"aangenomen":v.landAanname||(v.landAfgeleid?"afgeleid":"");return a?` <span class="muted" style="font-size:11px">(${a})</span>`:""})()}</td></tr>`}).join("")}</tbody></table></div>`:`<div class="empty">Geen aanvragen.</div>`;
+  openDetail(`${LANDEN[k]}: ${LB_TITEL[f]} (${rows.length})`,`${LANDBLOK.periode}. Klik op een naam om de kans in Odoo te openen. Klopt het land niet, pas het dan in Odoo aan bij Land van herkomst; de cockpit neemt het binnen het uur over. Afgeleid = niet ingevuld in Odoo, bepaald uit adres, telefoon of e-mail. Twijfel = Belgisch mobiel nummer zonder landcode (047, 048, 049), klopt in ongeveer 3 van de 4 gevallen. Aangenomen = geen enkel gegeven, telt als Nederland.`,html)}
 document.addEventListener("click",e=>{const c=e.target.closest("[data-lb]");if(!c)return;const [k,f]=c.dataset.lb.split("|");landBlokDetail(k,f)});
 const OUD_BRON={"Instagram":"Instagram organisch","LinkedIn":"LinkedIn","Netwerk":"Netwerk","Beurs":"Beurs","Inkomend belletje":"Inkomend belletje","Koud bellen":"Koud bellen","Koude mail":"Koude mail"};
 // Bron van een intake: wat het team koos; bij een oude of vage keuze (Website, E-book) de bron van de lead met dezelfde naam.
