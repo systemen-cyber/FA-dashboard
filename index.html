@@ -390,6 +390,11 @@ nav.menu .grp{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color
 .fin-sc>summary{cursor:pointer;font-weight:700;font-size:15px;padding:2px 0 10px;list-style:none;display:flex;align-items:center;gap:8px}.fin-sc>summary::-webkit-details-marker{display:none}.fin-sc>summary::before{content:'▸';transition:transform .2s;display:inline-block}.fin-sc[open]>summary::before{transform:rotate(90deg)}
 .fin-tb thead th{background:var(--navy,#0D1B26);color:#fff}.fin-tb td.pc{text-align:right}.fin-tb .pill{border-radius:6px;padding:2px 7px;font-size:11px;font-weight:600}.fin-tb tr.sub td{background:var(--soft)}.fin-tb tr.it td{font-style:italic;color:var(--muted)}
 .fin-tb tr.split td{font-size:13px;background:var(--soft)}
+.info-w{position:relative;display:inline-block;vertical-align:2px;margin-left:6px}
+.info-i{display:inline-grid;place-items:center;width:15px;height:15px;padding:0;border-radius:50%;border:1px solid currentColor;background:none;color:inherit;font-family:inherit;font-size:10px;font-weight:700;line-height:1;cursor:pointer}
+.info-i:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.infopop{position:absolute;top:calc(100% + 6px);left:-8px;z-index:50;width:max-content;max-width:min(320px,calc(100vw - 40px));background:var(--navy);color:#fff;font-size:12px;font-weight:400;line-height:1.5;text-transform:none;letter-spacing:0;padding:8px 11px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:pre-line;text-align:left}
+.infopop{display:none}.infopop.open,.info-w:not(.nohover):hover .infopop{display:block}
 #charttip{position:fixed;z-index:60;pointer-events:none;background:var(--navy);color:#fff;font-size:12px;line-height:1.5;padding:7px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2);white-space:nowrap}#charttip[hidden]{display:none}#charttip b{font-weight:700}.tipband{cursor:crosshair}.tipband:hover{fill:rgba(39,159,218,.08)}
 .utm-t tr[data-uk]{cursor:pointer}.utm-t tr[data-uk]:hover td{background:var(--soft)}.utm-t tr.sel td{background:var(--soft);box-shadow:inset 0 -1px 0 var(--blue)}.utm-t .tg{border:0;background:none;color:var(--muted);cursor:pointer;font-size:12px;width:18px;padding:0;display:inline-block}.utm-t .tg.op{transform:rotate(90deg)}.utm-t .sp{display:inline-block;width:18px}.utm-t tr.l2 td:first-child{padding-left:30px}.utm-t tr.l3 td:first-child{padding-left:52px}.utm-t tr.l2 td,.utm-t tr.l3 td{font-size:13px}.utm-t tr.tot td{border-top:2px solid var(--line)}
 .kpi3{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:900px){.kpi3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){.kpi3{grid-template-columns:minmax(0,1fr)}}.pj-mg{width:110px;text-align:right;font:inherit;padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg)}
@@ -1112,7 +1117,7 @@ function pjMaanden(){const nu=curMonth();const out=[];let [y,m]=nu.split("-").ma
 /* Capaciteit ontwerpers: berekend door n8n in projecten/capaciteit (niets opnieuw rekenen). */
 function renderCapaciteit(){const el=$("pj-cap");if(!el)return;const C=S.projCap;
   if(!C||!Array.isArray(C.weken)||!Array.isArray(C.personen)||!C.weken.length){el.hidden=true;return}el.hidden=false;
-  const info=`<span title="${esc(C.uitleg||"")}" aria-label="Uitleg" style="display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font-size:10px;font-weight:700;vertical-align:2px;cursor:help;margin-left:6px">i</span>`;
+  const info=C.uitleg?`<span class="info-w"><button type="button" class="info-i" id="cap-info" aria-label="Uitleg capaciteit" aria-expanded="${!!S.capInfo}" aria-controls="cap-pop">i</button><div class="infopop${S.capInfo?" open":""}" id="cap-pop" role="tooltip">${esc(C.uitleg)}</div></span>`:"";
   const bw=C.bijgewerkt?new Date(C.bijgewerkt).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
   const kl=v=>v>=90?"bad":v>=70?"warn":"good";
   const huidig=w=>w&&w.huidig?"box-shadow:inset 2px 0 var(--blue),inset -2px 0 var(--blue);":"";
@@ -1125,6 +1130,10 @@ function renderCapaciteit(){const el=$("pj-cap");if(!el)return;const C=S.projCap
   el.innerHTML=`<div style="margin-bottom:6px"><h3 style="display:inline">Capaciteit ontwerpers</h3>${info}<div class="muted" style="font-size:12px">${bw?"bijgewerkt "+esc(bw):""}</div></div>
     <div class="tbl"><table><thead><tr><th>Ontwerper</th>${kop}</tr></thead><tbody>${rijen}</tbody></table></div>
     <div class="muted" style="font-size:11px;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${[["good",leg.groen||"onder 70%"],["warn",leg.oranje||"70 tot 90%"],["bad",leg.rood||"90% of meer"]].map(([k,t])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--${k}bg);border:1px solid var(--${k});vertical-align:-1px;margin-right:4px"></i>${esc(t)}</span>`).join("")}</div>`}
+// Uitlegballon capaciteit: klik op het icoon opent/sluit, klik buiten of Escape sluit. Hover toont hem via CSS.
+function capInfoZet(v){S.capInfo=v;const p=$("cap-pop"),b=$("cap-info");if(p)p.classList.toggle("open",v);if(b)b.setAttribute("aria-expanded",String(v))}
+document.addEventListener("click",e=>{const ib=e.target.closest("#cap-info");if(ib){const w=ib.parentNode;if(S.capInfo){w.classList.add("nohover");w.addEventListener("mouseleave",()=>w.classList.remove("nohover"),{once:true})}capInfoZet(!S.capInfo);return}if(S.capInfo&&!e.target.closest("#cap-pop"))capInfoZet(false)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.capInfo)capInfoZet(false)});
 function renderProjecten(){renderCapaciteit();if(!$("pj-kpis"))return;const D=S.proj;S.pjSoort=S.pjSoort||"Alle";
   document.querySelectorAll("#pj-soort button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.s===S.pjSoort)));
   if(!D||!Array.isArray(D.projecten)){$("pj-kpis").innerHTML=`<div class="card empty" style="grid-column:1/-1">Nog geen projectdata uit Odoo.</div>`;return}
