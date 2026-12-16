@@ -902,11 +902,17 @@ S.land=(()=>{try{const v=localStorage.getItem("fa-land");return LANDEN[v]?v:"all
 function landGroep(v){if(!v||v==="onbekend")return "nederland";return v==="duitsland"?"overig":(LANDEN[v]?v:"overig")}
 function leadLand(l){const v=l&&l.verrijking;return landGroep(v&&v.land)}
 function intakeLand(i,L){if(i.land&&LANDEN[i.land])return landGroep(i.land);const l=L.find(l=>l.type!=="E-book"&&lijkt(l.naam,i.klant))||L.find(l=>l.type==="E-book"&&gedeeld(l.naam,i.klant)>=2);return l?leadLand(l):landGroep(null)}
-function margeLand(x,L,I){if(x.land&&LANDEN[x.land])return landGroep(x.land);const i=I.find(i=>lijkt(i.klant,x.deal));if(i)return intakeLand(i,L);
+function margeLand(x,L,I){if(x.land&&LANDEN[x.land])return landGroep(x.land);
+  // 1) het Odoo-project van de klant (betrouwbaar land): minstens twee gedeelde woorden, of alle woorden als de dealnaam er maar één heeft;
+  //    houdt de dealnaam geen woorden over (Gym Boutique: 'gym' en 'boutique' tellen niet mee), dan op de volledige naam
+  const nodig=Math.max(1,Math.min(2,tokens(x.deal).length)),kaal=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim(),dk=kaal(x.deal);
+  const past=t=>tokens(x.deal).length?gedeeld(t,x.deal)>=nodig:(dk.length>=4&&(" "+kaal(t)+" ").includes(" "+dk+" "));
+  const P=((S.projAll||{}).projecten||[]).filter(p=>p.land&&past((p.naam||"")+" "+(p.klant||"")));
+  if(P.length)return landGroep(P[0].land);
+  // 2) via de intake, 3) via een lead
+  const i=I.find(i=>lijkt(i.klant,x.deal));if(i)return intakeLand(i,L);
   const won=l=>{const v=l.verrijking||{};return v.status==="gewonnen"||v.vervolgStatus==="gewonnen"};
-  // zonder intake alleen een lead met minstens twee gedeelde woorden (één woord als "hyrox" koppelde Hyrox Box Chaam aan een Belgische lead)
-  //  minstens twee gedeelde woorden, of alle woorden als de dealnaam er maar één heeft (Gym Boutique: 'gym' telt niet mee)
-  const nodig=Math.max(1,Math.min(2,tokens(x.deal).length));const c=L.filter(l=>l.type!=="E-book"&&gedeeld(l.naam,x.deal)>=nodig);const k=c.find(won)||c[0];return k?leadLand(k):landGroep(null)}
+  const c=L.filter(l=>l.type!=="E-book"&&past(l.naam));const k=c.find(won)||c[0];return k?leadLand(k):landGroep(null)}
 function applyLand(){const f=S.land||"alle",A=S.all,L=A.leads,I=A.intakes,M=A.marge;
   if(f==="alle"){S.leads=L;S.intakes=I;S.marge=M}else{S.leads=L.filter(l=>leadLand(l)===f);S.intakes=I.filter(i=>intakeLand(i,L)===f);S.marge=M.filter(x=>margeLand(x,L,I)===f)}
   const P=S.projAll;S.proj=!P||f==="alle"?P:{...P,projecten:(P.projecten||[]).filter(p=>landGroep(p.land)===f)};
