@@ -905,7 +905,8 @@ function intakeLand(i,L){if(i.land&&LANDEN[i.land])return landGroep(i.land);cons
 function margeLand(x,L,I){if(x.land&&LANDEN[x.land])return landGroep(x.land);const i=I.find(i=>lijkt(i.klant,x.deal));if(i)return intakeLand(i,L);
   const won=l=>{const v=l.verrijking||{};return v.status==="gewonnen"||v.vervolgStatus==="gewonnen"};
   // zonder intake alleen een lead met minstens twee gedeelde woorden (één woord als "hyrox" koppelde Hyrox Box Chaam aan een Belgische lead)
-  const c=L.filter(l=>l.type!=="E-book"&&gedeeld(l.naam,x.deal)>=2);const k=c.find(won)||c[0];return k?leadLand(k):landGroep(null)}
+  //  minstens twee gedeelde woorden, of alle woorden als de dealnaam er maar één heeft (Gym Boutique: 'gym' telt niet mee)
+  const nodig=Math.max(1,Math.min(2,tokens(x.deal).length));const c=L.filter(l=>l.type!=="E-book"&&gedeeld(l.naam,x.deal)>=nodig);const k=c.find(won)||c[0];return k?leadLand(k):landGroep(null)}
 function applyLand(){const f=S.land||"alle",A=S.all,L=A.leads,I=A.intakes,M=A.marge;
   if(f==="alle"){S.leads=L;S.intakes=I;S.marge=M}else{S.leads=L.filter(l=>leadLand(l)===f);S.intakes=I.filter(i=>intakeLand(i,L)===f);S.marge=M.filter(x=>margeLand(x,L,I)===f)}
   const P=S.projAll;S.proj=!P||f==="alle"?P:{...P,projecten:(P.projecten||[]).filter(p=>landGroep(p.land)===f)};
