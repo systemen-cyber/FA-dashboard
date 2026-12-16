@@ -1119,7 +1119,7 @@ function renderCapaciteit(){const el=$("pj-cap");if(!el)return;const C=S.projCap
   if(!C||!Array.isArray(C.weken)||!Array.isArray(C.personen)||!C.weken.length){el.hidden=true;return}el.hidden=false;
   const info=C.uitleg?`<span class="info-w"><button type="button" class="info-i" id="cap-info" aria-label="Uitleg capaciteit" aria-expanded="${!!S.capInfo}" aria-controls="cap-pop">i</button><div class="infopop${S.capInfo?" open":""}" id="cap-pop" role="tooltip">${esc(C.uitleg)}</div></span>`:"";
   const bw=C.bijgewerkt?new Date(C.bijgewerkt).toLocaleString("nl-NL",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):"";
-  const kl=v=>v>=90?"bad":v>=70?"warn":"good";
+  const kl=v=>v>=90?"good":v>=70?"warn":"bad";
   const huidig=w=>w&&w.huidig?"box-shadow:inset 2px 0 var(--blue),inset -2px 0 var(--blue);":"";
   const kop=C.weken.map(w=>`<th class="r" style="${w.huidig?"font-weight:800;color:var(--fg);"+huidig(w):""}">${esc(w.label||("Week "+w.week))}</th>`).join("");
   const rijen=C.personen.map(p=>{const W=p.weken||[];return `<tr><td><b>${esc(p.naam||"")}</b></td>${C.weken.map((w,i)=>{const c=W.find(x=>x.start===w.start)||W[i]||{};
@@ -1129,7 +1129,7 @@ function renderCapaciteit(){const el=$("pj-cap");if(!el)return;const C=S.projCap
   const leg=C.kleuren||{};
   el.innerHTML=`<div style="margin-bottom:6px"><h3 style="display:inline">Capaciteit ontwerpers</h3>${info}<div class="muted" style="font-size:12px">${bw?"bijgewerkt "+esc(bw):""}</div></div>
     <div class="tbl"><table><thead><tr><th>Ontwerper</th>${kop}</tr></thead><tbody>${rijen}</tbody></table></div>
-    <div class="muted" style="font-size:11px;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${[["good",leg.groen||"onder 70%"],["warn",leg.oranje||"70 tot 90%"],["bad",leg.rood||"90% of meer"]].map(([k,t])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--${k}bg);border:1px solid var(--${k});vertical-align:-1px;margin-right:4px"></i>${esc(t)}</span>`).join("")}</div>`}
+    <div class="muted" style="font-size:11px;margin-top:6px;display:flex;gap:12px;flex-wrap:wrap">${[["good",leg.groen||"90% of meer"],["warn",leg.oranje||"70 tot 89%"],["bad",leg.rood||"onder 70%"]].map(([k,t])=>`<span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--${k}bg);border:1px solid var(--${k});vertical-align:-1px;margin-right:4px"></i>${esc(t)}</span>`).join("")}</div>`}
 // Uitlegballon capaciteit: klik op het icoon opent/sluit, klik buiten of Escape sluit. Hover toont hem via CSS.
 function capInfoZet(v){S.capInfo=v;const p=$("cap-pop"),b=$("cap-info");if(p)p.classList.toggle("open",v);if(b)b.setAttribute("aria-expanded",String(v))}
 document.addEventListener("click",e=>{const ib=e.target.closest("#cap-info");if(ib){const w=ib.parentNode;if(S.capInfo){w.classList.add("nohover");w.addEventListener("mouseleave",()=>w.classList.remove("nohover"),{once:true})}capInfoZet(!S.capInfo);return}if(S.capInfo&&!e.target.closest("#cap-pop"))capInfoZet(false)});
