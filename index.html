@@ -378,6 +378,11 @@ nav.menu button[aria-current="page"]{background:linear-gradient(90deg,rgba(39,15
 /* ---------- Mobile ---------- */
 nav.bottom{display:none}
 nav.menu .grp{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#5F7A8F;font-weight:700;padding:14px 12px 4px}
+nav.menu button.map{color:#fff;font-weight:700;margin-top:10px}
+nav.menu button.map .chev{margin-left:auto;width:8px;height:8px;border-right:2px solid #5F7A8F;border-bottom:2px solid #5F7A8F;transform:rotate(45deg);transition:transform .15s}
+nav.menu button.map[aria-expanded="false"] .chev{transform:rotate(-45deg)}
+nav.menu .mapc{display:grid;gap:2px;padding-left:10px}
+nav.menu .mapc[hidden]{display:none}
 .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 2px}
 .subnav button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 14px;font:600 13px var(--font);cursor:pointer}
 .subnav button[aria-current="page"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -475,6 +480,8 @@ body.klantmodus #ds-titel{font-size:30px}
   <div class="brand"><img src="logo.png" alt="Fitness Aannemer"><span class="os">COCKPIT</span></div>
   <nav class="menu" id="menu" aria-label="Onderdelen">
     <button data-t="overzicht"><svg><use href="#i-home"/></svg>Overzicht</button>
+    <button type="button" class="map" data-map="data" aria-expanded="true"><svg><use href="#i-odoo"/></svg>Data<i class="chev"></i></button>
+    <div class="mapc" data-mapc="data">
     <div class="grp">Marketing</div>
     <button data-t="leads"><svg><use href="#i-leads"/></svg>Leads &amp; bronnen<span class="cnt" id="c-leads">0</span></button>
     <button data-t="kosten"><svg><use href="#i-euro"/></svg>Kosten &amp; rendement</button>
@@ -483,14 +490,17 @@ body.klantmodus #ds-titel{font-size:30px}
     <button data-t="intakes"><svg><use href="#i-intake"/></svg>Intakes<span class="cnt" id="c-intakes">0</span></button>
     <button data-t="marge"><svg><use href="#i-euro"/></svg>Bruto marge</button>
     <button data-t="odoo"><svg><use href="#i-odoo"/></svg>Offertes &amp; pijplijn</button>
-    <div class="grp">Klanten</div>
-    <button data-t="dossiers"><svg><use href="#i-intake"/></svg>Klantdossiers</button>
     <div class="grp">Projecten</div>
     <button data-t="projecten"><svg><use href="#i-cal"/></svg>Projecten</button>
     <div class="grp fin-only" hidden>Financieel</div>
     <button data-t="financieel" class="fin-only" hidden><svg><use href="#i-lock"/></svg>Financieel</button>
     <div class="grp">Beheer</div>
     <button data-t="targets"><svg><use href="#i-target"/></svg>Targets</button>
+    </div>
+    <button type="button" class="map" data-map="context" aria-expanded="true"><svg><use href="#i-intake"/></svg>Context<i class="chev"></i></button>
+    <div class="mapc" data-mapc="context">
+    <button data-t="dossiers"><svg><use href="#i-intake"/></svg>Klantdossiers</button>
+    </div>
   </nav>
   <span class="sp"></span>
   <label class="kbd sndtog"><input type="checkbox" id="snd" checked> Geluid bij vieringen</label>
@@ -1521,9 +1531,16 @@ let raf=0;function render(){cancelAnimationFrame(raf);raf=requestAnimationFrame(
 function showTab(t,push){if(!TABS.includes(t))t="overzicht";S.tab=t;document.querySelectorAll("section[data-p]").forEach(s=>s.hidden=s.dataset.p!==t);
   document.querySelectorAll("#menu button,.subnav button").forEach(b=>{if(b.dataset.t===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   document.querySelectorAll("#bottom button").forEach(b=>{if(b.dataset.t===t||(b.dataset.g&&b.dataset.g===GROEP[t]))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  if(typeof openMapVan==="function")openMapVan(t);
   if(push)try{history.replaceState(null,"","#"+t)}catch(e){}
   window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});setTimeout(revealAll,0)}
 document.querySelectorAll("#menu,#bottom").forEach(n=>n.addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b)showTab(b.dataset.t,true)}));
+/* Menu: twee uitklapbare mappen, Data en Context. Stand onthouden per browser. */
+const MAPS=(()=>{try{return JSON.parse(localStorage.getItem("fa-menu-mappen")||"{}")}catch(e){return {}}})();
+function zetMap(k,open,bewaar){const b=document.querySelector(`#menu .map[data-map="${k}"]`),c=document.querySelector(`#menu .mapc[data-mapc="${k}"]`);if(!b||!c)return;
+  b.setAttribute("aria-expanded",open?"true":"false");c.hidden=!open;if(bewaar){MAPS[k]=open;try{localStorage.setItem("fa-menu-mappen",JSON.stringify(MAPS))}catch(e){}}}
+document.querySelectorAll("#menu .map").forEach(b=>{zetMap(b.dataset.map,MAPS[b.dataset.map]!==false,false);b.addEventListener("click",()=>zetMap(b.dataset.map,b.getAttribute("aria-expanded")!=="true",true))});
+function openMapVan(t){const b=document.querySelector(`#menu button[data-t="${t}"]`);const c=b&&b.closest(".mapc");if(c&&c.hidden)zetMap(c.dataset.mapc,true,false)}
 document.addEventListener("click",e=>{const b=e.target.closest(".subnav button[data-t]");if(b)showTab(b.dataset.t,true)});
 $("month").onchange=e=>{S.month=e.target.value;render()};
 $("land").value=S.land;$("land").onchange=e=>{S.land=LANDEN[e.target.value]?e.target.value:"alle";try{localStorage.setItem("fa-land",S.land)}catch(x){}applyLand();render()};
