@@ -28,32 +28,14 @@ function opmaak(t){const regels=String(t||"").replace(/\r/g,"").split("\n");let 
   sluitPar();if(lijst)out+="</ul>";return out||'<p class="muted">Nog niet ingevuld.</p>'}
 
 /* ---------- Basisopzet (alleen te plaatsen door MT, als er nog niets staat) ---------- */
-const INVUL="MT vult dit in.";
+/* Lege pagina's: alleen titels, hoofdstukken en de route Start hier. Het MT vult de inhoud. */
 const BASIS=[
- {hoofdstuk:1,titel:"Wie zijn wij",start:1,
-  wat:"Fitness Aannemer (FA) helpt fitnessondernemers met het ontwerpen en inrichten van hun sportschool en het bouwen van schaalbare concepten.",
-  hoe:INVUL,niet:INVUL},
- {hoofdstuk:1,titel:"Wie doet wat",start:2,
-  wat:"Wie je waarvoor kunt aanspreken. Concept: MT controleert en vult aan.",
-  hoe:"- Stijn: intakes, voortrajecten, marge\n- Timo: projectverkoop\n- Kevin: koude acquisitie\n- Lars: marketing en sales\n- Jeroen: controller\n- Sil: "+INVUL+"\n- Cacharel en Puck: ontwerp\n- Colin: socials",
-  niet:INVUL},
- {hoofdstuk:2,titel:"Lead kwalificeren met de Sales Hub",start:3,
-  wat:"Met de [Sales Hub](#saleshub) bepalen we of een lead bij FA past en wat de volgende stap is, van eerste gesprek tot opvolging.",
-  hoe:"- Eerste gesprek: onderdeel Kwalificatie. Gesprek van circa 20 minuten, 7 criteria met 0 tot 2 punten.\n- Voor de intake: Intakevoorbereiding en Deep Discovery.\n- Voor de offerte: Proposal Readiness. Uitkomst is Haalbaarheid toetsen, Discovery open of Aanbod gereed.\n- Maak altijd eerst een klantcase aan. Zonder klantcase kun je alleen meelezen.",
-  niet:"- Geen aanbod doen bij een blokkade. Een blokkade wint altijd van de score.\n- De score niet zien als akkoord. Hij ondersteunt het gesprek.\n- Geen klantgegevens in AI-prompts plakken."},
- {hoofdstuk:2,titel:"Haalbaarheid bespreken met de klant",start:null,
-  wat:"De haalbaarheidsscan in de [Klantdossiers](#dossiers) laat de klant zien hoe hij de investering terugverdient. We doen hem pas als een klant een traject heeft afgerond.",
-  hoe:"- Open het klantdossier en vul de scan samen met de klant in.\n- Gebruik Presenteer aan klant om alleen dat dossier op het scherm te tonen.\n- "+INVUL,
-  niet:INVUL},
- {hoofdstuk:3,titel:"Van lead tot oplevering",start:4,
-  wat:"De fases van een project, zoals ze in Odoo staan.",
-  hoe:"- Lead en intake\n- Fase 0: Kick-off\n- Fase 1: Schetsontwerp\n- Fase 2: Voorlopig ontwerp\n- Fase 3: Definitief ontwerp\n- Fase 4: "+INVUL+"\n- Fase 5: "+INVUL+"\n- Fase 6: Oplevering\n- Done\n\nPer fase: wie doet wat en wanneer draag je over. "+INVUL,
-  niet:INVUL},
- {hoofdstuk:4,titel:"Odoo",start:5,wat:"Ons CRM, offertes en projecten.",hoe:INVUL,niet:INVUL},
- {hoofdstuk:4,titel:"De cockpit",start:null,wat:"Onze cijfers en context op één plek. Data: leads, sales, projecten en targets. Context: Sales Hub, Klantdossiers en deze pagina's.",hoe:INVUL,niet:INVUL},
- {hoofdstuk:5,titel:"Wachtwoorden",start:6,wat:"Wachtwoorden en sleutels staan in Bitwarden.",hoe:INVUL,niet:"- Nooit wachtwoorden of sleutels in een mail, chat of document zetten."},
- {hoofdstuk:5,titel:"Verlof, ziek melden en onkosten",start:null,wat:INVUL,hoe:INVUL,niet:INVUL}
-];
+ [1,"Wie zijn wij",1],[1,"Wie doet wat",2],
+ [2,"Lead kwalificeren met de Sales Hub",3],[2,"Haalbaarheid bespreken met de klant",null],
+ [3,"Van lead tot oplevering",4],
+ [4,"Odoo",5],[4,"De cockpit",null],
+ [5,"Wachtwoorden",6],[5,"Verlof, ziek melden en onkosten",null]
+].map(([hoofdstuk,titel,start])=>({hoofdstuk,titel,start,wat:"",hoe:"",niet:""}));
 async function plaatsBasis(){if(!isMT()||!db())return;if(K.list.length){msg("Er staan al pagina's.");return}
   let i=0;for(const p of BASIS){i++;try{await db().collection("kennis").doc(rid()).set({...p,links:[],volgorde:i,bijgewerkt:nowIso(),bijgewerktDoor:meNaam()})}catch(e){msg("Plaatsen mislukt: "+(e.message||""));return}}
   msg("Basisopzet geplaatst.")}
@@ -70,7 +52,7 @@ function render(){const nav=$("mw-nav"),body=$("mw-body");if(!nav||!body)return;
   nav.innerHTML=`${start.length?`<button type="button" class="mw-l mw-start" data-mw="__start"${K.cur==="__start"?' aria-current="page"':""}>Start hier</button>`:""}`+
     HFD.map(([n,t])=>{const ps=sorteer(K.list.filter(p=>+p.hoofdstuk===n&&treffer(p,q)));if(q&&!ps.length)return"";
       return `<div class="mw-h"><span>${n}</span>${H(t)}</div>${ps.map(p=>`<button type="button" class="mw-l" data-mw="${H(p.id)}"${K.cur===p.id?' aria-current="page"':""}>${H(p.titel||"Naamloos")}</button>`).join("")||'<div class="mw-leeg">Nog geen pagina\'s</div>'}`}).join("");
-  if(!K.list.length){body.innerHTML=`<div class="card"><h3>Nog geen pagina's</h3><p class="muted">${isMT()?"Plaats de basisopzet met vijf hoofdstukken en een paar eerste pagina's. Daarna vul je ze aan.":"Het MT zet hier binnenkort de eerste pagina's neer."}</p>${isMT()?'<button type="button" class="btn primary" id="mw-basis">Basisopzet plaatsen</button>':""}</div>`;return}
+  if(!K.list.length){body.innerHTML=`<div class="card"><h3>Nog geen pagina's</h3><p class="muted">${isMT()?"Plaats de basisopzet: vijf hoofdstukken met lege pagina's en de route Start hier. Daarna vul je ze per pagina in.":"Het MT zet hier binnenkort de eerste pagina's neer."}</p>${isMT()?'<button type="button" class="btn primary" id="mw-basis">Basisopzet plaatsen</button>':""}</div>`;return}
   if(!K.cur||(K.cur!=="__start"&&!K.list.some(p=>p.id===K.cur)))K.cur=start.length?"__start":sorteer(K.list)[0].id;
   if(K.cur==="__start"){body.innerHTML=`<div class="card mw-page"><div class="eyebrow">Nieuw bij FA?</div><h2>Start hier</h2><p class="muted">Lees deze pagina's in deze volgorde. Daarna weet je hoe we werken.</p><ol class="mw-route">${start.map(p=>`<li><button type="button" class="mw-a" data-mw="${H(p.id)}">${H(p.titel)}</button><span class="muted">${H((HFD.find(h=>h[0]===+p.hoofdstuk)||[,""])[1])}</span></li>`).join("")}</ol></div>`;return}
   const p=K.list.find(x=>x.id===K.cur);if(!p)return;
