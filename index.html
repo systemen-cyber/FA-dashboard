@@ -462,6 +462,7 @@ nav.menu button.map.sub .chev{width:6px;height:6px}
 .mw-niet h4{color:var(--bad)}.mw-page a{color:var(--blue)}.mw-meta{font-size:12px;margin:8px 0 0}
 .mw-route{margin:8px 0 0;padding-left:22px}.mw-route li{margin:8px 0}.mw-route .mw-a{background:none;border:0;color:var(--blue);font:600 14px var(--font);cursor:pointer;padding:0;margin-right:8px}
 .mw-del{color:var(--bad)}
+.mw-terug{margin-bottom:10px}.mw-res{display:flex;flex-direction:column;gap:4px;margin-top:6px}.mw-r{display:flex;flex-direction:column;gap:3px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 8px;color:var(--fg);font:14px var(--font);cursor:pointer;border-radius:0}.mw-r:hover{background:var(--soft)}.mw-r b{color:var(--blue);font-size:15px}.mw-rh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}.mw-rf{font-size:13px;color:var(--muted);line-height:1.5}.mw-r mark,.mw-page mark{background:rgba(39,159,218,.22);color:inherit;border-radius:3px;padding:0 1px}
 .ds-tb{width:100%;border-collapse:collapse;font-size:13px}.ds-tb th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}.ds-tb td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}.ds-tb tbody tr[data-ds]{cursor:pointer}.ds-tb tbody tr[data-ds]:hover td{background:var(--soft)}.ds-tb.sm td,.ds-tb.sm th{padding:5px 6px;font-size:12px}
 #ds-tabs .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:4px;vertical-align:middle;background:var(--line)}#ds-tabs .dot.good{background:var(--good)}#ds-tabs .dot.warn{background:var(--warn)}#ds-tabs .dot.bad{background:var(--bad)}#ds-tabs button[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #fff}
 .ds-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -666,7 +667,7 @@ body.klantmodus #ds-titel{font-size:30px}
 
     <section data-p="medewerkers" hidden>
       <div class="ph"><div><div class="eyebrow">Context</div><h1>Medewerkers</h1><div class="muted" style="font-size:13px;margin-top:4px">Hoe we werken bij FA. Per onderwerp: wat het is, hoe we het doen en wat juist niet.</div></div>
-        <div class="row" style="gap:8px"><input id="mw-zoek" placeholder="Zoeken" style="max-width:220px"><span id="mw-tools" hidden><button type="button" class="btn primary" id="mw-new">Nieuwe pagina</button></span></div></div>
+        <div class="row" style="gap:8px"><input id="mw-zoek" type="search" placeholder="Zoek in alle pagina's" aria-label="Zoek in alle pagina's" style="width:300px;max-width:100%"><span id="mw-tools" hidden><button type="button" class="btn primary" id="mw-new">Nieuwe pagina</button></span></div></div>
       <div class="mw-grid" style="margin-top:14px"><nav class="card mw-nav" id="mw-nav" aria-label="Hoofdstukken"></nav><div id="mw-body"></div></div>
     </section>
 

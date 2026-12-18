@@ -11,7 +11,7 @@ const msg=t=>{try{toast(t)}catch(e){}};
 const nowIso=()=>new Date().toISOString();
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
 const HFD=[[1,"Wie zijn wij"],[2,"Past deze klant bij ons?"],[3,"Ons proces van lead tot oplevering"],[4,"Odoo en systemen"],[5,"Praktisch"]];
-const K={list:[],geladen:false,cur:null,edit:false,zoek:""};
+const K={list:[],geladen:false,cur:null,edit:false,zoek:"",uitZoek:false};
 function db(){return (typeof S!=="undefined"&&S.db)?S.db:null}
 function meNaam(){return (typeof S!=="undefined"&&S.meName)||""}
 function isMT(){return typeof S!=="undefined"&&!!S.canEdit}
@@ -42,7 +42,18 @@ async function plaatsBasis(){if(!isMT()||!db())return;if(K.list.length){msg("Er 
 
 /* ---------- Weergave ---------- */
 const sorteer=a=>a.slice().sort((x,y)=>(x.volgorde||0)-(y.volgorde||0)||String(x.titel).localeCompare(String(y.titel)));
-function treffer(p,q){return !q||[p.titel,p.wat,p.hoe,p.niet].join(" ").toLowerCase().includes(q)}
+const woorden=q=>q.toLowerCase().split(/\s+/).filter(Boolean);
+const tekstVan=p=>[p.titel,p.wat,p.hoe,p.niet,...(p.links||[]).map(l=>l&&l.label)].join(" ");
+function treffer(p,q){const w=woorden(q);if(!w.length)return true;const t=tekstVan(p).toLowerCase();return w.every(x=>t.includes(x))}
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+/* Markeer zoekwoorden: eerst splitsen, dan elk stuk escapen */
+function markeer(t,w){if(!w.length)return H(t);const re=new RegExp("("+w.map(reEsc).join("|")+")","gi");return String(t).split(re).map((d,i)=>i%2?`<mark>${H(d)}</mark>`:H(d)).join("")}
+function fragment(p,w){const t=[p.wat,p.hoe,p.niet].map(x=>String(x||"").replace(/^\s*[-•]\s+/gm,"")).join(" ").replace(/\[([^\]]+)\]\([^)]*\)/g,"$1").replace(/\*\*/g,"").replace(/^\s*[-•]\s+/gm,"").replace(/\s+/g," ").trim();
+  if(!t)return"";const l=t.toLowerCase();let i=-1;for(const x of w){const j=l.indexOf(x);if(j>=0&&(i<0||j<i))i=j}
+  if(i<0)return t.length>160?t.slice(0,160)+"…":t;const a=Math.max(0,i-60),b=Math.min(t.length,i+120);return (a?"…":"")+t.slice(a,b)+(b<t.length?"…":"")}
+function zoekHtml(q){const w=woorden(q);const res=sorteer(K.list.filter(p=>treffer(p,q))).sort((a,b)=>(+a.hoofdstuk||9)-(+b.hoofdstuk||9));
+  const tel=res.length===1?"1 pagina":res.length+" pagina's";
+  return `<div class="card mw-page"><div class="eyebrow">Zoeken</div><h2>${res.length?tel+" met "+H(q.trim()):"Niets gevonden"}</h2>${res.length?`<div class="mw-res">${res.map(p=>{const f=fragment(p,w);return `<button type="button" class="mw-r" data-mw="${H(p.id)}"><span class="mw-rh">${H((HFD.find(h=>h[0]===+p.hoofdstuk)||[,""])[1])}</span><b>${markeer(p.titel||"Naamloos",w)}</b>${f?`<span class="mw-rf">${markeer(f,w)}</span>`:""}</button>`}).join("")}</div>`:`<p class="muted">Geen pagina bevat ${w.length>1?"al deze woorden":"dit woord"}. Probeer een ander of korter woord.</p>`}</div>`}
 function render(){const nav=$("mw-nav"),body=$("mw-body");if(!nav||!body)return;
   const tools=$("mw-tools");if(tools)tools.hidden=!isMT();
   if(!db()){body.innerHTML='<p class="muted">Log in om de pagina\'s te zien.</p>';nav.innerHTML="";return}
@@ -54,11 +65,13 @@ function render(){const nav=$("mw-nav"),body=$("mw-body");if(!nav||!body)return;
       return `<div class="mw-h"><span>${n}</span>${H(t)}</div>${ps.map(p=>`<button type="button" class="mw-l" data-mw="${H(p.id)}"${K.cur===p.id?' aria-current="page"':""}>${H(p.titel||"Naamloos")}</button>`).join("")||'<div class="mw-leeg">Nog geen pagina\'s</div>'}`}).join("");
   if(!K.list.length){body.innerHTML=`<div class="card"><h3>Nog geen pagina's</h3><p class="muted">${isMT()?"Plaats de basisopzet: vijf hoofdstukken met lege pagina's en de route Start hier. Daarna vul je ze per pagina in.":"Het MT zet hier binnenkort de eerste pagina's neer."}</p>${isMT()?'<button type="button" class="btn primary" id="mw-basis">Basisopzet plaatsen</button>':""}</div>`;return}
   if(!K.cur||(K.cur!=="__start"&&!K.list.some(p=>p.id===K.cur)))K.cur=start.length?"__start":sorteer(K.list)[0].id;
+  if(q&&!K.uitZoek){body.innerHTML=zoekHtml(K.zoek);return}
   if(K.cur==="__start"){body.innerHTML=`<div class="card mw-page"><div class="eyebrow">Nieuw bij FA?</div><h2>Start hier</h2><p class="muted">Lees deze pagina's in deze volgorde. Daarna weet je hoe we werken.</p><ol class="mw-route">${start.map(p=>`<li><button type="button" class="mw-a" data-mw="${H(p.id)}">${H(p.titel)}</button><span class="muted">${H((HFD.find(h=>h[0]===+p.hoofdstuk)||[,""])[1])}</span></li>`).join("")}</ol></div>`;return}
   const p=K.list.find(x=>x.id===K.cur);if(!p)return;
   if(K.edit&&isMT()){body.innerHTML=bewerkHtml(p);return}
   const links=(p.links||[]).filter(l=>l&&l.url&&/^(https:\/\/|#)/.test(l.url));
-  body.innerHTML=`<div class="card mw-page"><div class="row between" style="align-items:flex-start"><div><div class="eyebrow">${H((HFD.find(h=>h[0]===+p.hoofdstuk)||[,""])[1])}</div><h2>${H(p.titel)}</h2></div>${isMT()?'<button type="button" class="btn ghost" id="mw-edit">Bewerken</button>':""}</div>
+  const terug=q?'<button type="button" class="btn ghost mw-terug" id="mw-terug">Terug naar zoekresultaten</button>':"";
+  body.innerHTML=`${terug}<div class="card mw-page"><div class="row between" style="align-items:flex-start"><div><div class="eyebrow">${H((HFD.find(h=>h[0]===+p.hoofdstuk)||[,""])[1])}</div><h2>${H(p.titel)}</h2></div>${isMT()?'<button type="button" class="btn ghost" id="mw-edit">Bewerken</button>':""}</div>
     <div class="mw-blok"><h4>Wat het is</h4>${opmaak(p.wat)}</div>
     <div class="mw-blok"><h4>Hoe we het doen</h4>${opmaak(p.hoe)}</div>
     <div class="mw-blok mw-niet"><h4>Wat juist niet</h4>${opmaak(p.niet)}</div>
@@ -92,7 +105,8 @@ async function nieuwePagina(){if(!isMT()||!db())return;const id=rid();
 document.addEventListener("click",e=>{const a=e.target.closest("section[data-p=medewerkers] a[href^='#']");if(!a)return;const h=a.getAttribute("href").slice(1);
   if(typeof TABS!=="undefined"&&TABS.includes(h)){e.preventDefault();try{showTab(h,true)}catch(x){}}});
 document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!t.closest("section[data-p=medewerkers]"))return;
-  if(t.dataset.mw){K.cur=t.dataset.mw;K.edit=false;render();const b=$("mw-body");if(b&&matchMedia("(max-width:900px)").matches)b.scrollIntoView({behavior:"smooth"});return}
+  if(t.dataset.mw){K.cur=t.dataset.mw;K.edit=false;K.uitZoek=!!K.zoek.trim();render();const b=$("mw-body");if(b&&matchMedia("(max-width:900px)").matches)b.scrollIntoView({behavior:"smooth"});return}
+  if(t.id==="mw-terug"){K.uitZoek=false;K.edit=false;render();return}
   if(t.id==="mw-edit"){K.edit=true;render();return}
   if(t.id==="mw-cancel"){K.edit=false;render();return}
   if(t.id==="mw-new"){nieuwePagina();return}
@@ -101,7 +115,7 @@ document.addEventListener("click",async e=>{const t=e.target.closest("button");i
     try{await db().collection("kennis").doc(K.cur).delete();K.cur=null;K.edit=false;msg("Pagina verwijderd.");render()}catch(err){msg("Verwijderen mislukt. Alleen admins kunnen verwijderen.")}}});
 document.addEventListener("submit",e=>{if(e.target.id==="mw-form"){e.preventDefault();opslaan(e.target)}});
 
-function init(){const z=$("mw-zoek");if(z)z.addEventListener("input",()=>{K.zoek=z.value;render()});
+function init(){const z=$("mw-zoek");if(z)z.addEventListener("input",()=>{K.zoek=z.value;K.uitZoek=false;render()});
   const wacht=()=>{if(!db()){render();setTimeout(wacht,700);return}
     db().collection("kennis").onSnapshot(snap=>{K.list=snap.docs.map(d=>({...d.data(),id:d.id}));K.geladen=true;if(!K.edit)render()},()=>{});};
   wacht()}
