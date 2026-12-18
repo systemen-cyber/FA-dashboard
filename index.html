@@ -448,6 +448,20 @@ nav.menu button.map.sub .chev{width:6px;height:6px}
 .sh-tb .sh-tag{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;white-space:nowrap}
 .sh-tb .sh-p{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.sh-tb .sh-av{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;flex:none}
 #sh-zoek{max-width:260px}
+.mw-grid{display:grid;grid-template-columns:260px minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.mw-grid{grid-template-columns:1fr}}
+.mw-nav{padding:10px;position:sticky;top:12px}
+.mw-h{display:flex;gap:8px;align-items:center;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;padding:12px 8px 4px}
+.mw-h span{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--soft);color:var(--blue);font-size:10px;letter-spacing:0}
+.mw-l{display:block;width:100%;text-align:left;background:none;border:0;color:var(--fg);font:500 13px var(--font);padding:7px 10px 7px 34px;border-radius:9px;cursor:pointer}
+.mw-l:hover{background:var(--soft)}.mw-l[aria-current]{background:rgba(39,159,218,.12);box-shadow:inset 3px 0 0 var(--blue)}
+.mw-l.mw-start{padding-left:10px;font-weight:700;color:var(--blue)}
+.mw-leeg{font-size:12px;color:var(--muted);padding:4px 10px 4px 34px}
+.mw-page h2{margin:4px 0 10px;font-size:22px}.mw-page h4{margin:0 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--blue)}
+.mw-blok{border-top:1px solid var(--line);padding:14px 0 6px}.mw-blok p{margin:0 0 8px}.mw-blok ul{margin:0 0 8px;padding-left:20px}.mw-blok li{margin:3px 0}
+.mw-niet h4{color:var(--bad)}.mw-page a{color:var(--blue)}.mw-meta{font-size:12px;margin:8px 0 0}
+.mw-route{margin:8px 0 0;padding-left:22px}.mw-route li{margin:8px 0}.mw-route .mw-a{background:none;border:0;color:var(--blue);font:600 14px var(--font);cursor:pointer;padding:0;margin-right:8px}
+.mw-del{color:var(--bad)}
 .ds-tb{width:100%;border-collapse:collapse;font-size:13px}.ds-tb th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}.ds-tb td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}.ds-tb tbody tr[data-ds]{cursor:pointer}.ds-tb tbody tr[data-ds]:hover td{background:var(--soft)}.ds-tb.sm td,.ds-tb.sm th{padding:5px 6px;font-size:12px}
 #ds-tabs .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:4px;vertical-align:middle;background:var(--line)}#ds-tabs .dot.good{background:var(--good)}#ds-tabs .dot.warn{background:var(--warn)}#ds-tabs .dot.bad{background:var(--bad)}#ds-tabs button[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #fff}
 .ds-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -520,6 +534,7 @@ body.klantmodus #ds-titel{font-size:30px}
     <div class="mapc" data-mapc="context">
     <button data-t="saleshub"><svg><use href="#i-target"/></svg>Sales Hub</button>
     <button data-t="dossiers"><svg><use href="#i-intake"/></svg>Klantdossiers</button>
+    <button data-t="medewerkers"><svg><use href="#i-leads"/></svg>Medewerkers</button>
     </div>
   </nav>
   <span class="sp"></span>
@@ -647,6 +662,12 @@ body.klantmodus #ds-titel{font-size:30px}
         <div class="card"><h3>Cijfers invullen</h3><p class="muted" style="font-size:12px;margin:2px 0 10px">Per maand: gerealiseerd (uit Exact) of de begroting. Kosten als positief bedrag. Bij gerealiseerd kun je de netto-omzet uitsplitsen. Later halen we gerealiseerd automatisch uit Exact.</p>
           <form class="f" id="fin-inv-form" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))"><label>Maand<input id="fin-inv-maand" type="month" required></label><label>Soort<select id="fin-inv-soort"><option value="werkelijk">Gerealiseerd (Exact)</option><option value="begroting-50k">Begroting 50k resultaat</option><option value="begroting-100k">Begroting 100k resultaat</option></select></label><div class="full" id="fin-inv-fields" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div><div class="full row"><button class="btn primary" type="submit">Opslaan</button><span class="muted" style="font-size:12px" id="fin-inv-note"></span></div></form></div>
       </div>
+    </section>
+
+    <section data-p="medewerkers" hidden>
+      <div class="ph"><div><div class="eyebrow">Context</div><h1>Medewerkers</h1><div class="muted" style="font-size:13px;margin-top:4px">Hoe we werken bij FA. Per onderwerp: wat het is, hoe we het doen en wat juist niet.</div></div>
+        <div class="row" style="gap:8px"><input id="mw-zoek" placeholder="Zoeken" style="max-width:220px"><span id="mw-tools" hidden><button type="button" class="btn primary" id="mw-new">Nieuwe pagina</button></span></div></div>
+      <div class="mw-grid" style="margin-top:14px"><nav class="card mw-nav" id="mw-nav" aria-label="Hoofdstukken"></nav><div id="mw-body"></div></div>
     </section>
 
     <section data-p="saleshub" hidden>
@@ -783,7 +804,7 @@ const TARGET_FIELDS=[
  ["kevin_intakes","Kevin","Intakes"],["kevin_bruto","Kevin","Bruto marge (€)"],["kevin_bruto_min","Kevin","Ondergrens bruto marge (€)"],
  ["lars_intakes","Lars","Gekwalificeerde intakes"],["lars_intakes_min","Lars","Ondergrens intakes"]];
 const MONTHS=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
-const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub"];
+const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub","medewerkers"];
 const GROEP={leads:"marketing",kosten:"marketing",socials:"marketing",intakes:"sales",marge:"sales",odoo:"sales"};
 const S={intakes:[],marge:[],leads:[],targets:{},odoo:null,trend:[],orders:[],trendRange:8,bronRange:"m",kosten:[],trendHide:{},month:null,tab:"overzicht",db:null,user:null,meId:null,meName:"",canEdit:false,readOnly:false,editInt:null,editMg:null,profielen:{},meAvatar:"",seen:null,celebrated:new Set(),loaded:false};
 const $=id=>document.getElementById(id);
@@ -1663,7 +1684,7 @@ let palSel=0,palItems=[];
 function palData(q){
   q=q.trim().toLowerCase();
   const acts=[["Nieuwe intake","#i-plus",()=>openDrawer("intake"),"actie"],["Bruto marge toevoegen","#i-plus",()=>openDrawer("marge"),"actie"],["Overige aanvraag toevoegen","#i-plus",()=>openDrawer("lead"),"actie"],["Mijn profiel en foto","#i-home",()=>openProfile(),"actie"],
-    ...TABS.map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Financieel",socials:"Socials",saleshub:"Sales Hub"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
+    ...TABS.map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Financieel",socials:"Socials",saleshub:"Sales Hub",medewerkers:"Medewerkers"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
   const recs=[...S.intakes.map(i=>[i.klant,"#i-intake",()=>{showTab("intakes",true);editIntake(i.id)},"intake · "+(i.door||"")]),...S.marge.map(x=>[x.deal,"#i-euro",()=>{showTab("marge",true);editMarge(x.id)},eurK(x.bedrag)])];
   const all=q?[...acts,...recs].filter(a=>String(a[0]).toLowerCase().includes(q)||String(a[3]).toLowerCase().includes(q)):acts;
   return all.slice(0,12);
@@ -2063,6 +2084,7 @@ async function boot(){
 <script src="adapter.js"></script>
 <script src="dossiers.js"></script>
 <script src="saleshub.js"></script>
+<script src="medewerkers.js"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
