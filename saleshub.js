@@ -61,8 +61,35 @@ function bouwHtml(html){
      .split("Opgeslagen in deze browser.").join("Opgeslagen in de cockpit.")
      .replace("verwijderen uit deze browser?","verwijderen uit de cockpit?")
      .replace("'Lokale klantcases'","'Klantcases'");
-  const m=h.match(/<meta charset[^>]*>/i);
-  return m?h.replace(m[0],m[0]+SHIM):SHIM+h}
+  const m=h.match(/<meta charset[^>]*>/i);h=m?h.replace(m[0],m[0]+SHIM):SHIM+h;
+  /* Cockpit-stijl: kleuren uit de cockpit zelf (licht of donker), na de eigen CSS van de Sales Hub */
+  const css=stijl();const e=h.lastIndexOf("</style>");h=e>=0?h.slice(0,e+8)+css+h.slice(e+8):css+h;
+  /* Ontbrekende veldnamen (type, route, stage) netjes in het Nederlands */
+  const fix=`<script>try{if(typeof fields==="object"){fields.type=fields.type||"Type onderneming";fields.route=fields.route||"Route";fields.stage=fields.stage||"Fase";render()}}catch(e){}<\/script>`;
+  const b=h.lastIndexOf("</body>");return b>=0?h.slice(0,b)+fix+h.slice(b):h+fix}
+function stijl(){const cs=getComputedStyle(document.documentElement);const v=k=>(cs.getPropertyValue(k)||"").trim();
+  const bg=v("--bg")||"#F4F8FB",card=v("--card")||"#fff",fg=v("--fg")||"#1E2A33",mut=v("--muted")||"#5F6B75",soft=v("--soft")||"#EEF6FB",line=v("--line")||"#D6E3EC",donker=(cs.colorScheme||"").includes("dark")||v("color-scheme")==="dark";
+  return `<style>
+:root{color-scheme:${donker?"dark":"light"};--ink:${fg};--muted:${mut};--line:${line};--pale:${soft};--accent:#279FDA}
+body{background:transparent;color:${fg};font-size:14px}
+.shell{grid-template-columns:236px minmax(0,1fr);gap:18px;min-height:0}
+aside{background:#0D1B26;border:1px solid #21384B;border-radius:14px;height:calc(100vh - 2px);top:0}
+aside .brand-logo{width:150px;margin:4px auto 18px}
+aside button{border-radius:10px;font-size:14px;font-weight:500;color:#A9BBC9}
+aside button:hover,aside button[aria-current]{background:#13283A;color:#fff}
+aside select{background:#13283A;color:#fff;border-color:#21384B}
+main{padding:0 4px 24px;max-width:none}
+h1{font-size:26px;letter-spacing:-.02em;color:${fg}}h2{font-size:17px;color:${fg}}h3{font-size:15px;color:${fg}}
+.panel,details,.metric,.preview-note{background:${card};border:1px solid ${line};border-radius:14px;box-shadow:0 1px 2px rgba(13,27,38,.05),0 6px 20px rgba(13,27,38,.05);color:${fg}}
+input:not([type=checkbox]),textarea,select{background:${bg};color:${fg};border:1px solid ${line};border-radius:10px;padding:9px 11px;font-size:14px}
+main button{background:${card};color:${fg};border:1px solid ${line};border-radius:10px;font-size:13px;font-weight:600}
+main button:hover{background:${soft}}
+button.primary{background:#279FDA;color:#fff;border-color:#279FDA}button.primary:hover{background:#1f8cc2;border-color:#1f8cc2}
+.tag{background:${soft};color:${fg};border-color:${line}}
+.warning{background:${soft};color:${fg}}
+.crumb,.status{color:${fg}}
+.question{border-top-color:${line}}hr{border-top-color:${line}}
+</style>`}
 
 /* ---------- Overzicht ---------- */
 const UIT={"Aanbod gereed":"good","Discovery open":"warn","Haalbaarheid toetsen":"bad"};
@@ -84,7 +111,7 @@ function renderApp(){const el=$("sh-app");if(!el)return;const up=$("sh-upload-wr
   if(!db()||!X.appGeladen||!X.geladen){el.innerHTML='<p class="muted" style="padding:14px">Laden…</p>';return}
   if(!X.app||!X.app.html){el.innerHTML=`<div class="card ds-note">De Sales Hub is nog niet geüpload. ${isAdmin()?"Gebruik de knop Nieuwe versie uploaden rechtsboven en kies het bestand FA Sales Hub v1.html.":"Vraag een admin om hem te uploaden."}</div>`;return}
   const f=document.createElement("iframe");f.id="sh-frame";f.title="Sales Hub";
-  f.style.cssText="width:100%;border:0;height:calc(100vh - 140px);min-height:760px;border-radius:14px;background:#fff";
+  f.style.cssText="width:100%;border:0;height:calc(100vh - 140px);min-height:760px;background:transparent";f.setAttribute("allowtransparency","true");
   f.srcdoc=bouwHtml(X.app.html);el.innerHTML="";el.appendChild(f);X.open=true}
 function openCase(id){if(X.pending){clearTimeout(X.tmr);schrijf()}X.actief=id;try{localStorage.setItem("fa-sh-actief",id)}catch(e){}renderLijst();renderApp();
   const el=$("sh-app");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})}
@@ -99,6 +126,8 @@ async function upload(file){if(!file||!db())return;if(!isAdmin()){msg("Alleen ad
 document.addEventListener("click",e=>{const r=e.target.closest("tr[data-sh]");if(r){openCase(r.dataset.sh);return}
   if(e.target.closest("#sh-upload-btn")){const i=$("sh-upload");if(i)i.click()}});
 
+/* Wisselt de cockpit van licht naar donker, dan de Sales Hub opnieuw opbouwen in de nieuwe kleuren */
+try{new MutationObserver(()=>{if(X.open&&S&&S.tab==="saleshub"){if(X.pending){clearTimeout(X.tmr);schrijf()}renderApp()}}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]})}catch(e){}
 function init(){const z=$("sh-zoek");if(z)z.addEventListener("input",renderLijst);
   const u=$("sh-upload");if(u)u.addEventListener("change",async()=>{await upload(u.files[0]);u.value=""});
   const wacht=()=>{if(!db()){renderLijst();renderApp();setTimeout(wacht,700);return}
