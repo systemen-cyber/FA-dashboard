@@ -442,6 +442,7 @@ nav.menu button.map.sub .chev{width:6px;height:6px}
 @media (max-width:520px){.funnel,.people{grid-template-columns:minmax(0,1fr)}form.f{grid-template-columns:minmax(0,1fr)}.hbar{grid-template-columns:80px minmax(0,1fr) auto}.btn.primary .lbl{display:none}h1{font-size:20px}.hero h1{font-size:19px}}
 @media (prefers-reduced-motion:no-preference){.prog i,.hbar .t i,.mini i{transition:width .6s cubic-bezier(.2,.8,.2,1)}}
 /* Klantdossiers */
+.ds-tb tr[aria-current]{background:rgba(39,159,218,.08)}
 .ds-tb{width:100%;border-collapse:collapse;font-size:13px}.ds-tb th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}.ds-tb td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}.ds-tb tbody tr[data-ds]{cursor:pointer}.ds-tb tbody tr[data-ds]:hover td{background:var(--soft)}.ds-tb.sm td,.ds-tb.sm th{padding:5px 6px;font-size:12px}
 #ds-tabs .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:4px;vertical-align:middle;background:var(--line)}#ds-tabs .dot.good{background:var(--good)}#ds-tabs .dot.warn{background:var(--warn)}#ds-tabs .dot.bad{background:var(--bad)}#ds-tabs button[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #fff}
 .ds-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -512,6 +513,7 @@ body.klantmodus #ds-titel{font-size:30px}
     </div>
     <button type="button" class="map" data-map="context" aria-expanded="true"><svg><use href="#i-intake"/></svg>Context<i class="chev"></i></button>
     <div class="mapc" data-mapc="context">
+    <button data-t="saleshub"><svg><use href="#i-target"/></svg>Sales Hub</button>
     <button data-t="dossiers"><svg><use href="#i-intake"/></svg>Klantdossiers</button>
     </div>
   </nav>
@@ -642,6 +644,13 @@ body.klantmodus #ds-titel{font-size:30px}
       </div>
     </section>
 
+    <section data-p="saleshub" hidden>
+      <div class="ph"><div><div class="eyebrow">Context</div><h1>Sales Hub</h1><div class="muted" style="font-size:13px;margin-top:4px">Kwalificatie, intake, readiness en opvolging per klant. Alle cases zijn zichtbaar voor heel FA en worden automatisch bewaard.</div></div>
+        <div class="row" style="gap:8px;align-items:center"><span class="muted" id="sh-versie" style="font-size:12px"></span><span id="sh-upload-wrap" hidden><button type="button" class="btn ghost" id="sh-upload-btn">Nieuwe versie uploaden</button><input type="file" id="sh-upload" accept=".html,text/html" hidden></span></div></div>
+      <div class="card" style="margin-top:14px"><div class="row between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap"><h3>Alle klantcases</h3><input id="sh-zoek" placeholder="Zoek op klant of eigenaar" style="max-width:260px"></div><div id="sh-lijst" class="tbl"></div></div>
+      <div id="sh-app" style="margin-top:14px"></div>
+    </section>
+
     <section data-p="dossiers" hidden>
       <div id="ds-home">
         <div class="ph"><div><div class="eyebrow">Klanten</div><h1>Klantdossiers</h1><div class="muted" style="font-size:13px;margin-top:4px">Haalbaarheid, financieringsdossier, presale-plan en businessplan-review per klant. Alles wordt automatisch bewaard.</div></div><div class="row" style="gap:8px"><input id="ds-zoek" placeholder="Zoek klant" style="width:200px"><button class="btn primary" id="ds-new">Nieuwe klant</button></div></div>
@@ -769,7 +778,7 @@ const TARGET_FIELDS=[
  ["kevin_intakes","Kevin","Intakes"],["kevin_bruto","Kevin","Bruto marge (€)"],["kevin_bruto_min","Kevin","Ondergrens bruto marge (€)"],
  ["lars_intakes","Lars","Gekwalificeerde intakes"],["lars_intakes_min","Lars","Ondergrens intakes"]];
 const MONTHS=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
-const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers"];
+const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub"];
 const GROEP={leads:"marketing",kosten:"marketing",socials:"marketing",intakes:"sales",marge:"sales",odoo:"sales"};
 const S={intakes:[],marge:[],leads:[],targets:{},odoo:null,trend:[],orders:[],trendRange:8,bronRange:"m",kosten:[],trendHide:{},month:null,tab:"overzicht",db:null,user:null,meId:null,meName:"",canEdit:false,readOnly:false,editInt:null,editMg:null,profielen:{},meAvatar:"",seen:null,celebrated:new Set(),loaded:false};
 const $=id=>document.getElementById(id);
@@ -1649,7 +1658,7 @@ let palSel=0,palItems=[];
 function palData(q){
   q=q.trim().toLowerCase();
   const acts=[["Nieuwe intake","#i-plus",()=>openDrawer("intake"),"actie"],["Bruto marge toevoegen","#i-plus",()=>openDrawer("marge"),"actie"],["Overige aanvraag toevoegen","#i-plus",()=>openDrawer("lead"),"actie"],["Mijn profiel en foto","#i-home",()=>openProfile(),"actie"],
-    ...TABS.map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Financieel",socials:"Socials"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
+    ...TABS.map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Financieel",socials:"Socials",saleshub:"Sales Hub"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
   const recs=[...S.intakes.map(i=>[i.klant,"#i-intake",()=>{showTab("intakes",true);editIntake(i.id)},"intake · "+(i.door||"")]),...S.marge.map(x=>[x.deal,"#i-euro",()=>{showTab("marge",true);editMarge(x.id)},eurK(x.bedrag)])];
   const all=q?[...acts,...recs].filter(a=>String(a[0]).toLowerCase().includes(q)||String(a[3]).toLowerCase().includes(q)):acts;
   return all.slice(0,12);
@@ -2048,6 +2057,7 @@ async function boot(){
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="adapter.js"></script>
 <script src="dossiers.js"></script>
+<script src="saleshub.js"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>
