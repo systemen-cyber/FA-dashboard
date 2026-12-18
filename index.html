@@ -383,6 +383,9 @@ nav.menu button.map .chev{margin-left:auto;width:8px;height:8px;border-right:2px
 nav.menu button.map[aria-expanded="false"] .chev{transform:rotate(-45deg)}
 nav.menu .mapc{display:grid;gap:2px;padding-left:10px}
 nav.menu .mapc[hidden]{display:none}
+nav.menu button.map.sub{color:#5F7A8F;font-size:10px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin-top:6px;padding:8px 12px}
+nav.menu button.map.sub:hover{color:#fff}
+nav.menu button.map.sub .chev{width:6px;height:6px}
 .subnav{display:flex;gap:6px;flex-wrap:wrap;margin:-6px 0 2px}
 .subnav button{border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:999px;padding:6px 14px;font:600 13px var(--font);cursor:pointer}
 .subnav button[aria-current="page"]{background:var(--navy);border-color:var(--navy);color:#fff}
@@ -482,20 +485,30 @@ body.klantmodus #ds-titel{font-size:30px}
     <button data-t="overzicht"><svg><use href="#i-home"/></svg>Overzicht</button>
     <button type="button" class="map" data-map="data" aria-expanded="true"><svg><use href="#i-odoo"/></svg>Data<i class="chev"></i></button>
     <div class="mapc" data-mapc="data">
-    <div class="grp">Marketing</div>
+    <button type="button" class="map sub" data-map="d-marketing" aria-expanded="true">Marketing<i class="chev"></i></button>
+    <div class="mapc" data-mapc="d-marketing">
     <button data-t="leads"><svg><use href="#i-leads"/></svg>Leads &amp; bronnen<span class="cnt" id="c-leads">0</span></button>
     <button data-t="kosten"><svg><use href="#i-euro"/></svg>Kosten &amp; rendement</button>
     <button data-t="socials"><svg><use href="#i-odoo"/></svg>Socials</button>
-    <div class="grp">Sales</div>
+    </div>
+    <button type="button" class="map sub" data-map="d-sales" aria-expanded="true">Sales<i class="chev"></i></button>
+    <div class="mapc" data-mapc="d-sales">
     <button data-t="intakes"><svg><use href="#i-intake"/></svg>Intakes<span class="cnt" id="c-intakes">0</span></button>
     <button data-t="marge"><svg><use href="#i-euro"/></svg>Bruto marge</button>
     <button data-t="odoo"><svg><use href="#i-odoo"/></svg>Offertes &amp; pijplijn</button>
-    <div class="grp">Projecten</div>
+    </div>
+    <button type="button" class="map sub" data-map="d-projecten" aria-expanded="true">Projecten<i class="chev"></i></button>
+    <div class="mapc" data-mapc="d-projecten">
     <button data-t="projecten"><svg><use href="#i-cal"/></svg>Projecten</button>
-    <div class="grp fin-only" hidden>Financieel</div>
+    </div>
+    <button type="button" class="map sub fin-only" data-map="d-financieel" aria-expanded="true" hidden>Financieel<i class="chev"></i></button>
+    <div class="mapc" data-mapc="d-financieel">
     <button data-t="financieel" class="fin-only" hidden><svg><use href="#i-lock"/></svg>Financieel</button>
-    <div class="grp">Beheer</div>
+    </div>
+    <button type="button" class="map sub" data-map="d-beheer" aria-expanded="true">Beheer<i class="chev"></i></button>
+    <div class="mapc" data-mapc="d-beheer">
     <button data-t="targets"><svg><use href="#i-target"/></svg>Targets</button>
+    </div>
     </div>
     <button type="button" class="map" data-map="context" aria-expanded="true"><svg><use href="#i-intake"/></svg>Context<i class="chev"></i></button>
     <div class="mapc" data-mapc="context">
@@ -1540,7 +1553,7 @@ const MAPS=(()=>{try{return JSON.parse(localStorage.getItem("fa-menu-mappen")||"
 function zetMap(k,open,bewaar){const b=document.querySelector(`#menu .map[data-map="${k}"]`),c=document.querySelector(`#menu .mapc[data-mapc="${k}"]`);if(!b||!c)return;
   b.setAttribute("aria-expanded",open?"true":"false");c.hidden=!open;if(bewaar){MAPS[k]=open;try{localStorage.setItem("fa-menu-mappen",JSON.stringify(MAPS))}catch(e){}}}
 document.querySelectorAll("#menu .map").forEach(b=>{zetMap(b.dataset.map,MAPS[b.dataset.map]!==false,false);b.addEventListener("click",()=>zetMap(b.dataset.map,b.getAttribute("aria-expanded")!=="true",true))});
-function openMapVan(t){const b=document.querySelector(`#menu button[data-t="${t}"]`);const c=b&&b.closest(".mapc");if(c&&c.hidden)zetMap(c.dataset.mapc,true,false)}
+function openMapVan(t){const b=document.querySelector(`#menu button[data-t="${t}"]`);let c=b&&b.closest(".mapc");while(c){if(c.hidden&&!c.classList.contains("fin-only"))zetMap(c.dataset.mapc,true,false);c=c.parentElement&&c.parentElement.closest(".mapc")}}
 document.addEventListener("click",e=>{const b=e.target.closest(".subnav button[data-t]");if(b)showTab(b.dataset.t,true)});
 $("month").onchange=e=>{S.month=e.target.value;render()};
 $("land").value=S.land;$("land").onchange=e=>{S.land=LANDEN[e.target.value]?e.target.value:"alle";try{localStorage.setItem("fa-land",S.land)}catch(x){}applyLand();render()};
