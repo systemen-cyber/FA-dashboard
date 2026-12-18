@@ -102,8 +102,9 @@ function renderLijst(){const el=$("sh-lijst");if(!el)return;
   const rows=X.cases.filter(c=>!q||[c.data&&c.data.name,c.data&&c.data.company,c.data&&c.data.owner].join(" ").toLowerCase().includes(q))
     .sort((a,b)=>String((b.meta||{}).bijgewerkt||"").localeCompare(String((a.meta||{}).bijgewerkt||"")));
   if(!rows.length){el.innerHTML=`<p class="muted" style="margin:6px 0">${q?"Geen case gevonden.":"Nog geen klantcases. Maak de eerste aan in de Sales Hub hieronder met Nieuwe klantcase."}</p>`;return}
-  el.innerHTML=`<table class="ds-tb"><thead><tr><th>Klant</th><th>Route</th><th>Fase</th><th>Uitkomst</th><th>Eigenaar</th><th>Bijgewerkt</th></tr></thead><tbody>${rows.map(c=>{const d=c.data||{},m=c.meta||{};
-    return `<tr data-sh="${H(c.id)}" style="cursor:pointer"${c.id===X.actief?' aria-current="true"':""}><td><b>${H(d.name||"Naamloos")}</b>${d.company?`<div class="muted" style="font-size:11px">${H(d.company)}</div>`:""}</td><td>${H(d.route||"Onbekend")}</td><td>${H(d.stage||"Kwalificatie")}</td><td>${pill(m.uitkomst)}</td><td>${H(d.owner||m.aangemaaktDoor||"")}</td><td>${H(datum(m.bijgewerkt))}<div class="muted" style="font-size:11px">${H(m.bijgewerktDoor||"")}</div></td></tr>`}).join("")}</tbody></table>`}
+  const av=n=>n?`<span class="sh-p"><span class="sh-av">${H(n.trim().charAt(0).toUpperCase())}</span>${H(n)}</span>`:'<span class="muted">–</span>';
+  el.innerHTML=`<table class="ds-tb sh-tb"><thead><tr><th>Klant</th><th>Route</th><th>Fase</th><th>Uitkomst</th><th>Eigenaar</th><th>Bijgewerkt</th></tr></thead><tbody>${rows.map(c=>{const d=c.data||{},m=c.meta||{};
+    return `<tr data-sh="${H(c.id)}"${c.id===X.actief?' aria-current="true"':""}><td><div class="sh-k">${H(d.name||"Naamloos")}</div>${d.company?`<div class="sh-s">${H(d.company)}</div>`:""}</td><td><span class="sh-tag">${H(d.route&&d.route!=="Onbekend"?d.route:"Nog onbekend")}</span></td><td>${H(d.stage||"Kwalificatie")}</td><td>${pill(m.uitkomst)}</td><td>${av(d.owner||m.aangemaaktDoor||"")}</td><td>${H(datum(m.bijgewerkt))}${m.bijgewerktDoor?`<div class="sh-s">door ${H(m.bijgewerktDoor)}</div>`:""}</td></tr>`}).join("")}</tbody></table>`}
 
 /* ---------- De app zelf ---------- */
 function renderApp(){const el=$("sh-app");if(!el)return;const up=$("sh-upload-wrap");if(up)up.hidden=!isAdmin();

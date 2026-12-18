@@ -442,7 +442,12 @@ nav.menu button.map.sub .chev{width:6px;height:6px}
 @media (max-width:520px){.funnel,.people{grid-template-columns:minmax(0,1fr)}form.f{grid-template-columns:minmax(0,1fr)}.hbar{grid-template-columns:80px minmax(0,1fr) auto}.btn.primary .lbl{display:none}h1{font-size:20px}.hero h1{font-size:19px}}
 @media (prefers-reduced-motion:no-preference){.prog i,.hbar .t i,.mini i{transition:width .6s cubic-bezier(.2,.8,.2,1)}}
 /* Klantdossiers */
-.ds-tb tr[aria-current]{background:rgba(39,159,218,.08)}
+.sh-tb tbody tr[data-sh]{cursor:pointer}.sh-tb tbody tr[data-sh]:hover td{background:var(--soft)}.sh-tb tr[aria-current] td{background:rgba(39,159,218,.10)}.sh-tb tr[aria-current] td:first-child{box-shadow:inset 3px 0 0 var(--blue)}
+.sh-tb .pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.sh-tb .sh-k{font-weight:600;color:var(--fg)}.sh-tb .sh-s{font-size:11px;color:var(--muted);margin-top:1px}
+.sh-tb .sh-tag{display:inline-block;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:12px;white-space:nowrap}
+.sh-tb .sh-p{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}.sh-tb .sh-av{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;flex:none}
+#sh-zoek{max-width:260px}
 .ds-tb{width:100%;border-collapse:collapse;font-size:13px}.ds-tb th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}.ds-tb td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}.ds-tb tbody tr[data-ds]{cursor:pointer}.ds-tb tbody tr[data-ds]:hover td{background:var(--soft)}.ds-tb.sm td,.ds-tb.sm th{padding:5px 6px;font-size:12px}
 #ds-tabs .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:4px;vertical-align:middle;background:var(--line)}#ds-tabs .dot.good{background:var(--good)}#ds-tabs .dot.warn{background:var(--warn)}#ds-tabs .dot.bad{background:var(--bad)}#ds-tabs button[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #fff}
 .ds-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
