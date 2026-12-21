@@ -658,9 +658,9 @@ body.klantmodus #ds-titel{font-size:30px}
     </section>
 
     <section data-p="kwartaaloverleg" hidden>
-      <div class="ph"><div><div class="eyebrow">MT</div><h1>Kwartaaloverleg</h1></div><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
+      <div class="ph"><div><div class="eyebrow">MT</div><h1>Kwartaaloverleg</h1><div class="muted" style="font-size:13px;margin-top:4px" id="kw-sub"></div></div><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
       <div class="mt-lock" data-mt="kwartaaloverleg"></div>
-      <div class="mt-main" data-mt="kwartaaloverleg" hidden><div class="card"><div class="empty">Deze pagina wordt nog ingericht.</div></div></div>
+      <div class="mt-main" data-mt="kwartaaloverleg" id="kw-main" hidden></div>
     </section>
 
     <section data-p="mtteam" hidden>
@@ -941,13 +941,13 @@ function renderOverview(){
   renderFeed();
 }
 /* Kaarten Per persoon (Overzicht en MT Maandoverleg) */
-function peopleHtml(m,s){const T=s.T,cur=m===curMonth();
+function peopleHtml(m,s,jf,fr){const T=s.T,cur=jf?!!s.lopend:m===curMonth();const J=jf||judge;
   const kp={Stijn:[["Intakes",s.intakesBy.Stijn||0,T.stijn_intakes,0],["Voortrajecten",s.voortrajectenStijn,T.stijn_voortrajecten,0],["Bruto marge",s.brutoBy.Stijn||0,T.stijn_bruto,1]],
     Timo:[["Bruto marge",s.brutoBy.Timo||0,T.timo_bruto,1]],
     Kevin:[["Intakes",s.intakesBy.Kevin||0,T.kevin_intakes,0],["Bruto marge",s.brutoBy.Kevin||0,T.kevin_bruto,1]],
     Lars:[["Gekwalificeerde intakes",s.intakesBy.Lars||0,T.lars_intakes,0]]};
-  const f=frac(m);
-  return PEOPLE.map(p=>`<div class="card person"><div class="who">${avatarHtml(p,34)}<div><b>${p}</b><small>${ROLE[p]}</small></div></div>${kp[p].map(([k,v,t,mo])=>{const j=judge(v,t,m,mo);const w=t?Math.min(100,v/t*100):0;
+  const f=fr??frac(m);
+  return PEOPLE.map(p=>`<div class="card person"><div class="who">${avatarHtml(p,34)}<div><b>${p}</b><small>${ROLE[p]}</small></div></div>${kp[p].map(([k,v,t,mo])=>{const j=J(v,t,m,mo);const w=t?Math.min(100,v/t*100):0;
     return `<div class="kpi"><div class="l"><span>${k}</span><span class="num"><b>${mo?eurK(v):fmtN(v)}</b>${t?" / "+(mo?eurK(t):fmtN(t)):""}</span></div><div class="mini"><i style="width:${w}%;background:var(--${j.cls==="none"?"blue":j.cls})"></i>${t&&f>0&&f<1?`<b style="left:${f*100}%"></b>`:""}</div><div class="s ${j.cls}">${j.label}${j.left&&cur?` · nog ${mo?eurK(j.left):fmtN(j.left)}`:""}</div></div>`}).join("")}</div>`).join("");
 }
 function renderFeed(){
@@ -1939,15 +1939,15 @@ document.addEventListener("click",async e=>{const b=e.target.closest("#fin-per b
   if(e.target.closest("#fin-lockbtn,[data-mt-lock]")){finLock();return}
   const x=e.target.closest("[data-fin-del]");if(x){await del("financieel",x.dataset.finDel,x)}});
 /* Grafiek gerealiseerd tegenover prognose per maand (Cijfers & begroting en MT Maandoverleg) */
-function finChart(t,act,bud,gm){const y=gm.length?gm[0].slice(0,4):"",mn=x=>MONTHS[+x.slice(5)-1];const Wd=300,H=130,pl=6,pr=48,pt=14,pb=18;const vals=[...act,...bud].filter(v=>v!=null);const mx=Math.max(0,...vals),mi=Math.min(0,...vals),rg=(mx-mi)||1;const n=bud.length;
+function finChart(t,act,bud,gm,lab){const y=gm.length?gm[0].slice(0,4):"",mn=x=>MONTHS[+x.slice(5)-1],LK=lab?lab.kort:(x=>mn(x).slice(0,3)),LL=lab?lab.lang:(x=>mn(x)+" "+y);const Wd=300,H=130,pl=6,pr=48,pt=14,pb=18;const vals=[...act,...bud].filter(v=>v!=null);const mx=Math.max(0,...vals),mi=Math.min(0,...vals),rg=(mx-mi)||1;const n=bud.length;
       const X=i=>pl+(Wd-pl-pr)*(n>1?i/(n-1):.5),Y=v=>pt+(H-pt-pb)*(1-(v-mi)/rg);
       const ln=(a,st)=>{const pts=a.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);return pts.length?`<polyline points="${pts.map(p=>p.map(z=>z.toFixed(1)).join(",")).join(" ")}" fill="none" ${st}/>${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.2" ${st.replace("stroke-dasharray=\"4 3\"","")} fill="var(--card)"/>`).join("")}`:""};
       const la=act[act.length-1],lb=bud[bud.length-1];
       return `<div><h4>${t}</h4><svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="${t}: gerealiseerd tegenover prognose">${mi<0?`<line x1="${pl}" x2="${Wd-pr}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)"/>`:""}<text x="${pl}" y="9">${eurK(mx)}</text>
         ${ln(bud,'stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3"')}${ln(act,'stroke="var(--fg)" stroke-width="2"')}
         ${lb!=null?`<text x="${Wd-pr+4}" y="${Y(lb)+(lb>=la?-2:9)}" style="fill:var(--muted)">${eurK(lb)}</text>`:""}${la!=null?`<text x="${Wd-pr+4}" y="${Y(la)+(la>lb?-2:9)}" style="fill:var(--fg);font-weight:700">${eurK(la)}</text>`:""}
-        ${bud.map((_,i)=>`<text x="${X(i)}" y="${H-4}" text-anchor="middle">${mn(gm[i]).slice(0,3)}</text>`).join("")}
-        ${tipBanden(n,X,pt-6,H-pb,bud.map((_,i)=>`${mn(gm[i])} ${y}\nGerealiseerd: ${act[i]==null?"–":eur(act[i])}\nPrognose: ${bud[i]==null?"–":eur(bud[i])}`))}</svg></div>`}
+        ${bud.map((_,i)=>`<text x="${X(i)}" y="${H-4}" text-anchor="middle">${LK(gm[i])}</text>`).join("")}
+        ${tipBanden(n,X,pt-6,H-pb,bud.map((_,i)=>`${LL(gm[i])}\nGerealiseerd: ${act[i]==null?"–":eur(act[i])}\nPrognose: ${bud[i]==null?"–":eur(bud[i])}`))}</svg></div>`}
 function renderFin(){
   const open=FIN.open&&S.canEdit;$("fin-main").hidden=!open;$("fin-lockbtn").hidden=!open;
   document.querySelectorAll(".mt-main").forEach(x=>x.hidden=!open);document.querySelectorAll("[data-mt-lock]").forEach(x=>x.hidden=!open);
@@ -2027,7 +2027,7 @@ const mAdd=(m,k)=>{const d=new Date(m+"-15");d.setMonth(d.getMonth()+k);return i
 const mKort=m=>{const n=MONTHS[+m.slice(5)-1].slice(0,3);return m.slice(5)==="01"?n+" '"+m.slice(2,4):n};
 function trendMaanden(extra){const nu=curMonth();const ks=[...Object.keys(S.kpi||{}),...(extra||[])].filter(k=>/^\d{4}-\d{2}$/.test(k)&&k<=nu).sort();
   let van=ks[0]||KPI_LIVE_VANAF;if(van>KPI_LIVE_VANAF)van=KPI_LIVE_VANAF;const min=mAdd(nu,-12);if(van<min)van=min;const out=[];for(let m=van;m<=nu;m=mAdd(m,1))out.push(m);return out}
-function trendLijn(t,mnd,act,tgt,fmt){const Wd=300,H=140,pl=14,pr=52,pt=18,pb=18;const vals=[...act,...tgt].filter(v=>v!=null);const mx=Math.max(1,...vals),mi=Math.min(0,...vals),rg=(mx-mi)||1;const n=mnd.length;
+function trendLijn(t,mnd,act,tgt,fmt,xlab){const LK=xlab?xlab.kort:mKort,LL=xlab?xlab.lang:monthLabel;const Wd=300,H=140,pl=14,pr=52,pt=18,pb=18;const vals=[...act,...tgt].filter(v=>v!=null);const mx=Math.max(1,...vals),mi=Math.min(0,...vals),rg=(mx-mi)||1;const n=mnd.length;
   const X=i=>pl+(Wd-pl-pr)*(n>1?i/(n-1):.5),Y=v=>pt+(H-pt-pb)*(1-(v-mi)/rg);
   const ln=(a,st,dash)=>{const pts=a.map((v,i)=>v==null?null:[X(i),Y(v)]);let d="",pen=false;pts.forEach(p=>{if(!p){pen=false;return}d+=(pen?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1);pen=true});
     return `<path d="${d}" fill="none" ${st}${dash?' stroke-dasharray="4 3"':""}/>`+pts.filter(Boolean).map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="2.3" ${st} fill="var(--card)"/>`).join("")};
@@ -2036,8 +2036,8 @@ function trendLijn(t,mnd,act,tgt,fmt){const Wd=300,H=140,pl=14,pr=52,pt=18,pb=18
   const step=n>8?2:1;
   return `<div><h4>${t}</h4><svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="${t} per maand: gerealiseerd tegenover target"><text x="2" y="10">${fmt(mx)}</text><line x1="${pl}" x2="${Wd-pr}" y1="${Y(mi)}" y2="${Y(mi)}" stroke="var(--line)"/>
     ${ln(tgt,'stroke="var(--muted)" stroke-width="1.5"',1)}${ln(act,'stroke="var(--fg)" stroke-width="2"')}${lab(lt,"fill:var(--muted)",!up)}${lab(la,"fill:var(--fg);font-weight:700",up)}
-    ${mnd.map((m,i)=>i%step&&i!==n-1?"":`<text x="${X(i)}" y="${H-4}" text-anchor="middle">${mKort(m)}</text>`).join("")}
-    ${tipBanden(n,X,pt-6,H-pb,mnd.map((m,i)=>`${monthLabel(m)}\nGerealiseerd: ${act[i]==null?"–":fmtVol(fmt,act[i])}\nTarget: ${tgt[i]==null?"–":fmtVol(fmt,tgt[i])}`))}</svg></div>`}
+    ${mnd.map((m,i)=>i%step&&i!==n-1?"":`<text x="${X(i)}" y="${H-4}" text-anchor="middle">${LK(m)}</text>`).join("")}
+    ${tipBanden(n,X,pt-6,H-pb,mnd.map((m,i)=>`${LL(m)}\nGerealiseerd: ${act[i]==null?"–":fmtVol(fmt,act[i])}\nTarget: ${tgt[i]==null?"–":fmtVol(fmt,tgt[i])}`))}</svg></div>`}
 const fmtVol=(fmt,v)=>fmt===eurK?eur(v):fmt(v);
 const fmtAantal=v=>Math.round(v).toLocaleString("nl-NL");
 function renderTrends(){if(!$("ov-trends"))return;$("ov-trends").innerHTML=ovTrendsHtml();
