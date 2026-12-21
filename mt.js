@@ -205,6 +205,13 @@ function renderKW(){
     <div class="card"><h3>Financiële trends ${y} per kwartaal</h3>${h8}</div>`;
 }
 window.renderKW=renderKW;
+/* Downloaden: printvenster met alleen deze pagina (printstijl in index.html), kies daar Opslaan als PDF. */
+document.addEventListener("click",e=>{if(!e.target.closest("[data-mt-dl]"))return;
+  const t0=document.title,kw=S.tab==="kwartaaloverleg";
+  document.title="FA "+(kw?"Kwartaaloverleg "+kwLang(kwKey(S.month)):"Maandoverleg "+monthLabel(S.month));
+  document.querySelectorAll(".reveal").forEach(x=>x.classList.add("in"));
+  const terug=()=>{document.title=t0;window.removeEventListener("afterprint",terug)};window.addEventListener("afterprint",terug);
+  window.print()});
 document.addEventListener("click",e=>{const b=e.target.closest("#kw-fp button");if(b){KW.fp=b.dataset.fp;renderKW();return}
   const c=e.target.closest("#kw-main [data-kw]");if(!c)return;e.preventDefault();const f=KACT[+c.dataset.kw];if(f)f()});
 

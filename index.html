@@ -280,6 +280,10 @@ nav.menu button[aria-current="page"]{background:linear-gradient(90deg,rgba(39,15
 
 /* ---------- Vieringen ---------- */
 /* ===== FX ===== */
+@media print{aside.side,header.topbar,nav.bottom,#status,.scrim,.drawer,.toast,.confetti,#fx,.bgfx,.fxdim,[data-mt-lock],[data-mt-dl]{display:none!important}
+  .app{margin-left:0!important;padding:0!important}html,body,.app,main{background:#fff!important}body::before,body::after,.app::before,.app::after,main::before,main::after{display:none!important}
+  *{box-shadow:none!important}.reveal{opacity:1!important;transform:none!important}
+  .fin-ch>div,.person,.grid4>.card,.grid3c>.card,tr,h3,h4{break-inside:avoid}h3,h4{break-after:avoid}@page{size:A4 landscape;margin:12mm}}
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:900}
 .fx-toast{position:fixed;right:max(20px,env(safe-area-inset-right,0px));bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:910;background:rgba(13,27,38,.92);color:#fff;border:1px solid rgba(39,159,218,.45);border-radius:16px;padding:12px 16px 12px 12px;display:flex;gap:12px;align-items:center;box-shadow:0 18px 50px -12px rgba(39,159,218,.6);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);animation:toastIn .5s cubic-bezier(.2,1.4,.4,1) both;max-width:calc(100vw - 40px)}
 .fx-toast.out{animation:toastOut .4s ease forwards}
@@ -652,13 +656,13 @@ body.klantmodus #ds-titel{font-size:30px}
     </section>
 
     <section data-p="maandoverleg" hidden>
-      <div class="ph"><div><div class="eyebrow">MT</div><h1>Maandoverleg</h1><div class="muted" style="font-size:13px;margin-top:4px" id="mo-sub"></div></div><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
+      <div class="ph"><div><div class="eyebrow">MT</div><h1>Maandoverleg</h1><div class="muted" style="font-size:13px;margin-top:4px" id="mo-sub"></div></div><div class="row" style="gap:8px"><button class="btn ghost" data-mt-dl type="button" hidden title="Opslaan als PDF via het printvenster">Downloaden</button><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div></div>
       <div class="mt-lock" data-mt="maandoverleg"></div>
       <div class="mt-main" data-mt="maandoverleg" id="mo-main" hidden></div>
     </section>
 
     <section data-p="kwartaaloverleg" hidden>
-      <div class="ph"><div><div class="eyebrow">MT</div><h1>Kwartaaloverleg</h1><div class="muted" style="font-size:13px;margin-top:4px" id="kw-sub"></div></div><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
+      <div class="ph"><div><div class="eyebrow">MT</div><h1>Kwartaaloverleg</h1><div class="muted" style="font-size:13px;margin-top:4px" id="kw-sub"></div></div><div class="row" style="gap:8px"><button class="btn ghost" data-mt-dl type="button" hidden title="Opslaan als PDF via het printvenster">Downloaden</button><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div></div>
       <div class="mt-lock" data-mt="kwartaaloverleg"></div>
       <div class="mt-main" data-mt="kwartaaloverleg" id="kw-main" hidden></div>
     </section>
@@ -1950,7 +1954,7 @@ function finChart(t,act,bud,gm,lab){const y=gm.length?gm[0].slice(0,4):"",mn=x=>
         ${tipBanden(n,X,pt-6,H-pb,bud.map((_,i)=>`${LL(gm[i])}\nGerealiseerd: ${act[i]==null?"–":eur(act[i])}\nPrognose: ${bud[i]==null?"–":eur(bud[i])}`))}</svg></div>`}
 function renderFin(){
   const open=FIN.open&&S.canEdit;$("fin-main").hidden=!open;$("fin-lockbtn").hidden=!open;
-  document.querySelectorAll(".mt-main").forEach(x=>x.hidden=!open);document.querySelectorAll("[data-mt-lock]").forEach(x=>x.hidden=!open);
+  document.querySelectorAll(".mt-main").forEach(x=>x.hidden=!open);document.querySelectorAll("[data-mt-lock],[data-mt-dl]").forEach(x=>x.hidden=!open);
   // Eén slot voor de hele MT-map; het formulier staat alleen op de open MT-pagina (unieke id's).
   document.querySelectorAll(".mt-lock").forEach(x=>{if(open||x.dataset.mt!==S.tab){x.innerHTML="";return}if(!x.querySelector("#fin-pin"))x.innerHTML=finLockHtml()});
   if(typeof renderMT==="function")renderMT();
