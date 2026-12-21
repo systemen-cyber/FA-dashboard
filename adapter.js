@@ -6,6 +6,9 @@ const TEAM=["Stijn","Sil","Timo","Jeroen","Kevin","Lars","Cacharel","Puck","Coli
 const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"fa-cockpit-auth"}});
 const emailOf=n=>n.toLowerCase()+"@cockpit.fitnessaannemer.nl";
 const pwOf=p=>"fa-pin-"+p;
+/* Login verloopt 24 uur na het invullen van de pincode (per apparaat, in localStorage "fa-login-op"). */
+const LOGIN_MAX=24*3600e3;
+const loginVerlopen=()=>{let t=0;try{t=+localStorage.getItem("fa-login-op")||0}catch(e){}return Date.now()-t>LOGIN_MAX};
 
 function makeDb(){
   const cache={},listeners={};
@@ -53,14 +56,17 @@ function lockUI(){
     msg.textContent="Even checken…";
     const {error}=await sb.auth.signInWithPassword({email:emailOf(naam),password:pwOf(pin)});
     if(error){msg.textContent=/rate|many/i.test(error.message)?"Te vaak geprobeerd. Wacht een paar minuten.":"Pincode klopt niet.";pin="";draw();L.querySelector(".lk-card").classList.remove("shake2");void L.offsetWidth;L.querySelector(".lk-card").classList.add("shake2");return}
-    try{localStorage.setItem("fa-last-user",naam)}catch(e){}
+    try{localStorage.setItem("fa-last-user",naam);localStorage.setItem("fa-login-op",String(Date.now()))}catch(e){}
     L.hidden=true;await start()}
   const press=k=>{if(k==="del"){pin=pin.slice(0,-1)}else if(pin.length<6){pin+=k}draw();if(pin.length===6)tryLogin()};
   document.getElementById("lk-pad").onclick=e=>{const b=e.target.closest("button");if(b)press(b.dataset.k)};
   document.addEventListener("keydown",e=>{if(L.hidden)return;if(/^\d$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("del")});
   draw();L.hidden=false;
 }
-async function start(){DB=makeDb();USER=await makeUser();boot()}
+async function start(){DB=makeDb();USER=await makeUser();boot();
+  setInterval(async()=>{if(loginVerlopen()){await sb.auth.signOut({scope:"local"});location.reload()}},60e3)}
 async function logout(){await sb.auth.signOut();location.reload()}
 async function changePin(p){if(!/^\d{6}$/.test(p))throw new Error("Kies 6 cijfers.");const {error}=await sb.auth.updateUser({password:pwOf(p)});if(error)throw error}
-(async()=>{const {data:{session}}=await sb.auth.getSession();if(session)start();else lockUI()})();
+(async()=>{const {data:{session}}=await sb.auth.getSession();
+  if(session&&!loginVerlopen())start();
+  else{if(session)await sb.auth.signOut({scope:"local"});lockUI()}})();
