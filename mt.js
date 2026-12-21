@@ -35,18 +35,8 @@ function renderMT(){
   const h2=soorten.map(([n,f,t])=>{const LL=s.L.filter(f);const j=judge(LL.length,t,m,false);
     return klik(()=>openDetail(n,`${mo} · ${LL.length} ${LL.length===1?"lead":"leads"}.`,leadLijst(LL,true)),stat(n,fmtN(LL.length),t?`van ${t} · ${st(j)}`:n==="Softleads"?"e-books":"bellen, mail, netwerk, social"))}).join("");
 
-  // 3. Targets per persoon (zelfde indeling als Overzicht)
-  const I=(p)=>s.I.filter(i=>i.door===p),Mp=(p)=>s.M.filter(x=>x.persoon===p);
-  const rijen=[
-    ["Stijn","Intakes",s.intakesBy.Stijn||0,T.stijn_intakes,false,()=>intakeLijst(I("Stijn"))],
-    ["Stijn","Voortrajecten",s.voortrajectenStijn,T.stijn_voortrajecten,false,()=>dealLijst(Mp("Stijn").filter(x=>x.soort==="Voortraject"))],
-    ["Stijn","Bruto marge",s.brutoBy.Stijn||0,T.stijn_bruto,true,()=>dealLijst(Mp("Stijn"))],
-    ["Timo","Bruto marge",s.brutoBy.Timo||0,T.timo_bruto,true,()=>dealLijst(Mp("Timo"))],
-    ["Kevin","Intakes",s.intakesBy.Kevin||0,T.kevin_intakes,false,()=>intakeLijst(I("Kevin"))],
-    ["Kevin","Bruto marge",s.brutoBy.Kevin||0,T.kevin_bruto,true,()=>dealLijst(Mp("Kevin"))],
-    ["Lars","Gekwalificeerde intakes",s.intakesBy.Lars||0,T.lars_intakes,false,()=>intakeLijst(I("Lars"))]];
-  const h3=`<div class="tbl"><table><thead><tr><th>Persoon</th><th>Target</th><th class="r">Stand</th><th class="r">Target</th><th>Status</th></tr></thead><tbody>${rijen.map(([p,k,v,t,money,lijst],i)=>{const j=judge(v,t,m,money);ACT.push(()=>openDetail(p+" · "+k,mo,lijst()));
-    return `<tr class="click" data-mo="${ACT.length-1}" title="Klik voor de lijst"><td><b>${esc(p)}</b></td><td>${esc(k)}</td><td class="r num"><b>${money?eur(v):fmtN(v)}</b></td><td class="r num">${t?(money?eur(t):fmtN(t)):"–"}</td><td>${st(j)}</td></tr>`}).join("")}</tbody></table></div>`;
+  // 3. Targets per persoon: dezelfde kaarten als Overzicht
+  const h3=peopleHtml(m,s);
 
   // 4. Bruto marge per persoon per soort
   const per=[...new Set(s.M.map(x=>x.persoon||"Onbekend"))].sort((a,b)=>(s.brutoBy[b]||0)-(s.brutoBy[a]||0));
@@ -85,12 +75,19 @@ function renderMT(){
       ${RG.map(([k,l,sg,c])=>`<tr class="${c||""}"><td>${bo(esc(l),c)}</td><td class="r num">${bo(eur(W[k]),c)}</td>${B.map(b=>cel(W[k],b[k],sg,c)).join("")}</tr>`).join("")}</tbody></table></div>
       <p class="muted" style="font-size:12px;margin:8px 0 0">${MO.fp==="ytd"?"YTD telt alleen maanden met gerealiseerde cijfers. ":""}Afwijking groen = beter dan begroot. <a href="#financieel" id="mo-naar-fin">Naar Cijfers &amp; begroting</a></p>`}
 
+  // 7. Financiële trends (zelfde grafieken als Cijfers & begroting), maanden met gerealiseerde cijfers t/m de gekozen maand
+  const h7=!tm.length?`<div class="empty">Nog geen gerealiseerde cijfers in ${y}.</div>`:bud.map(b=>{const A=tm.map(x=>finSom("werkelijk",[x])),P=tm.map(x=>finSom("begroting-"+b,[x]));
+    return `<h4 style="margin:14px 0 6px">Begroting ${b}</h4><div class="fin-ch">${finChart("Netto-omzet",A.map(a=>a.omzet),P.map(p=>p.omzet),tm)}${finChart("Brutomarge",A.map(a=>a.bruto),P.map(p=>p.bruto),tm)}${finChart("Resultaat uit gewone bedrijfsuitoefening",A.map(a=>a.res),P.map(p=>p.res),tm)}</div>`}).join("")+
+    `<div class="row" style="gap:14px;margin-top:12px;font-size:12px"><span><b style="display:inline-block;width:16px;border-top:2px solid var(--fg);vertical-align:middle"></b> Gerealiseerd</span><span><b style="display:inline-block;width:16px;border-top:2px dashed var(--muted);vertical-align:middle"></b> Prognose</span></div>`;
+
   el.innerHTML=`<h3 style="margin:4px 0 10px">Funnel</h3><div class="grid4">${h1}</div>
+    <div class="card" style="margin-top:16px"><h3>Trend per maand</h3><div class="row" style="gap:14px;margin:6px 0 4px;font-size:12px"><span><b style="display:inline-block;width:16px;border-top:2px solid var(--fg);vertical-align:middle"></b> Gerealiseerd</span><span><b style="display:inline-block;width:16px;border-top:2px dashed var(--muted);vertical-align:middle"></b> Target</span></div><div class="fin-ch kpi4">${ovTrendsHtml()}</div></div>
     <h3 style="margin:22px 0 10px">Leads per soort</h3><div class="grid3c">${h2}</div>
-    <div class="card" style="margin-top:22px"><h3>Targets per persoon</h3><div style="margin-top:10px">${h3}</div></div>
+    <div class="ph" style="margin:22px 0 12px"><div><h3 style="margin:0">Targets per persoon</h3></div><span class="muted" style="font-size:12px">Streepje = waar je vandaag zou moeten staan</span></div><div class="people">${h3}</div>
     <div class="card"><h3>Bruto marge per persoon en soort</h3><div style="margin-top:10px">${h4}</div></div>
     <h3 style="margin:22px 0 10px">Orderportefeuille</h3>${h5}
-    <div class="card" style="margin-top:22px"><h3>Gerealiseerd tegenover begroting</h3><div style="margin-top:10px">${h6}</div></div>`;
+    <div class="card" style="margin-top:22px"><h3>Gerealiseerd tegenover begroting</h3><div style="margin-top:10px">${h6}</div></div>
+    <div class="card"><h3>Financiële trends ${y}</h3>${h7}</div>`;
 }
 window.renderMT=renderMT;
 document.addEventListener("click",e=>{const b=e.target.closest("#mo-fp button");if(b){MO.fp=b.dataset.fp;renderMT();return}if(e.target.closest("#mo-naar-fin")){e.preventDefault();FIN.per=MO.fp==="ytd"?"ytd":S.month;showTab("financieel",true);renderFin();return}});
