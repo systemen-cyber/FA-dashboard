@@ -544,7 +544,6 @@ body.klantmodus #ds-titel{font-size:30px}
     <button data-t="financieel" class="fin-only" hidden><svg><use href="#i-euro"/></svg>Cijfers &amp; begroting</button>
     <button data-t="maandoverleg" class="fin-only" hidden><svg><use href="#i-cal"/></svg>Maandoverleg</button>
     <button data-t="kwartaaloverleg" class="fin-only" hidden><svg><use href="#i-cal"/></svg>Kwartaaloverleg</button>
-    <button data-t="mtteam" class="fin-only" hidden><svg><use href="#i-leads"/></svg>Team</button>
     </div>
   </nav>
   <span class="sp"></span>
@@ -665,12 +664,6 @@ body.klantmodus #ds-titel{font-size:30px}
       <div class="ph"><div><div class="eyebrow">MT</div><h1>Kwartaaloverleg</h1><div class="muted" style="font-size:13px;margin-top:4px" id="kw-sub"></div></div><div class="row" style="gap:8px"><button class="btn ghost" data-mt-dl type="button" hidden title="Opslaan als PDF via het printvenster">Downloaden</button><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div></div>
       <div class="mt-lock" data-mt="kwartaaloverleg"></div>
       <div class="mt-main" data-mt="kwartaaloverleg" id="kw-main" hidden></div>
-    </section>
-
-    <section data-p="mtteam" hidden>
-      <div class="ph"><div><div class="eyebrow">MT</div><h1>Team</h1></div><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
-      <div class="mt-lock" data-mt="mtteam"></div>
-      <div class="mt-main" data-mt="mtteam" hidden><div class="card"><div class="empty">Deze pagina wordt nog ingericht.</div></div></div>
     </section>
 
     <section data-p="financieel" hidden>
@@ -838,8 +831,8 @@ const TARGET_FIELDS=[
  ["kevin_intakes","Kevin","Intakes"],["kevin_bruto","Kevin","Bruto marge (€)"],["kevin_bruto_min","Kevin","Ondergrens bruto marge (€)"],
  ["lars_intakes","Lars","Gekwalificeerde intakes"],["lars_intakes_min","Lars","Ondergrens intakes"]];
 const MONTHS=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
-const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub","medewerkers","ontwikkeling","maandoverleg","kwartaaloverleg","mtteam"];
-const MT_TABS=["financieel","maandoverleg","kwartaaloverleg","mtteam"];
+const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub","medewerkers","ontwikkeling","maandoverleg","kwartaaloverleg"];
+const MT_TABS=["financieel","maandoverleg","kwartaaloverleg"];
 const GROEP={leads:"marketing",kosten:"marketing",socials:"marketing",intakes:"sales",marge:"sales",odoo:"sales"};
 const S={intakes:[],marge:[],leads:[],targets:{},odoo:null,trend:[],orders:[],trendRange:8,bronRange:"m",kosten:[],trendHide:{},month:null,tab:"overzicht",db:null,user:null,meId:null,meName:"",canEdit:false,readOnly:false,editInt:null,editMg:null,profielen:{},meAvatar:"",seen:null,celebrated:new Set(),loaded:false};
 const $=id=>document.getElementById(id);
@@ -1724,7 +1717,7 @@ let palSel=0,palItems=[];
 function palData(q){
   q=q.trim().toLowerCase();
   const acts=[["Nieuwe intake","#i-plus",()=>openDrawer("intake"),"actie"],["Bruto marge toevoegen","#i-plus",()=>openDrawer("marge"),"actie"],["Overige aanvraag toevoegen","#i-plus",()=>openDrawer("lead"),"actie"],["Mijn profiel en foto","#i-home",()=>openProfile(),"actie"],
-    ...TABS.filter(t=>S.canEdit||!MT_TABS.includes(t)).map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Cijfers & begroting",maandoverleg:"Maandoverleg",kwartaaloverleg:"Kwartaaloverleg",mtteam:"MT Team",dossiers:"Klantdossiers",socials:"Socials",saleshub:"Sales Hub",medewerkers:"Medewerkers",ontwikkeling:"Ontwikkeling"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
+    ...TABS.filter(t=>S.canEdit||!MT_TABS.includes(t)).map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Cijfers & begroting",maandoverleg:"Maandoverleg",kwartaaloverleg:"Kwartaaloverleg",dossiers:"Klantdossiers",socials:"Socials",saleshub:"Sales Hub",medewerkers:"Medewerkers",ontwikkeling:"Ontwikkeling"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
   const recs=[...S.intakes.map(i=>[i.klant,"#i-intake",()=>{showTab("intakes",true);editIntake(i.id)},"intake · "+(i.door||"")]),...S.marge.map(x=>[x.deal,"#i-euro",()=>{showTab("marge",true);editMarge(x.id)},eurK(x.bedrag)])];
   const all=q?[...acts,...recs].filter(a=>String(a[0]).toLowerCase().includes(q)||String(a[3]).toLowerCase().includes(q)):acts;
   return all.slice(0,12);
