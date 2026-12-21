@@ -11,7 +11,9 @@ const msg=t=>{try{toast(t)}catch(e){}};
 const nowIso=()=>new Date().toISOString();
 const rid=()=>Array.from(crypto.getRandomValues(new Uint8Array(10)),b=>"abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
 const HFD=[[1,"Wie zijn wij"],[2,"Past deze klant bij ons?"],[3,"Ons proces van lead tot oplevering"],[4,"Odoo en systemen"],[5,"Praktisch"]];
-const K={list:[],geladen:false,cur:null,edit:false,zoek:"",uitZoek:false};
+const K={list:[],geladen:false,cur:null,edit:false,zoek:"",uitZoek:false,open:new Set()};
+try{(JSON.parse(localStorage.getItem("fa-mw-hfd"))||[]).forEach(n=>K.open.add(+n))}catch(e){}
+const bewaarOpen=()=>{try{localStorage.setItem("fa-mw-hfd",JSON.stringify([...K.open]))}catch(e){}};
 function db(){return (typeof S!=="undefined"&&S.db)?S.db:null}
 function meNaam(){return (typeof S!=="undefined"&&S.meName)||""}
 function isMT(){return typeof S!=="undefined"&&!!S.canEdit}
@@ -62,7 +64,8 @@ function render(){const nav=$("mw-nav"),body=$("mw-body");if(!nav||!body)return;
   const start=sorteer(K.list.filter(p=>p.start)).sort((a,b)=>a.start-b.start);
   nav.innerHTML=`${start.length?`<button type="button" class="mw-l mw-start" data-mw="__start"${K.cur==="__start"?' aria-current="page"':""}>Start hier</button>`:""}`+
     HFD.map(([n,t])=>{const ps=sorteer(K.list.filter(p=>+p.hoofdstuk===n&&treffer(p,q)));if(q&&!ps.length)return"";
-      return `<div class="mw-h"><span>${n}</span>${H(t)}</div>${ps.map(p=>`<button type="button" class="mw-l" data-mw="${H(p.id)}"${K.cur===p.id?' aria-current="page"':""}>${H(p.titel||"Naamloos")}</button>`).join("")||'<div class="mw-leeg">Nog geen pagina\'s</div>'}`}).join("");
+      const open=!!q||K.open.has(n);
+      return `<button type="button" class="mw-h" data-hfd="${n}" aria-expanded="${open}"><span>${n}</span>${H(t)}<i class="chev"></i></button>${!open?"":(ps.map(p=>`<button type="button" class="mw-l" data-mw="${H(p.id)}"${K.cur===p.id?' aria-current="page"':""}>${H(p.titel||"Naamloos")}</button>`).join("")||'<div class="mw-leeg">Nog geen pagina\'s</div>')}`}).join("");
   if(!K.list.length){body.innerHTML=`<div class="card"><h3>Nog geen pagina's</h3><p class="muted">${isMT()?"Plaats de basisopzet: vijf hoofdstukken met lege pagina's en de route Start hier. Daarna vul je ze per pagina in.":"Het MT zet hier binnenkort de eerste pagina's neer."}</p>${isMT()?'<button type="button" class="btn primary" id="mw-basis">Basisopzet plaatsen</button>':""}</div>`;return}
   if(!K.cur||(K.cur!=="__start"&&!K.list.some(p=>p.id===K.cur)))K.cur=start.length?"__start":sorteer(K.list)[0].id;
   if(q&&!K.uitZoek){body.innerHTML=zoekHtml(K.zoek);return}
@@ -70,7 +73,7 @@ function render(){const nav=$("mw-nav"),body=$("mw-body");if(!nav||!body)return;
   const p=K.list.find(x=>x.id===K.cur);if(!p)return;
   if(K.edit&&isMT()){body.innerHTML=bewerkHtml(p);return}
   const links=(p.links||[]).filter(l=>l&&l.url&&/^(https:\/\/|#)/.test(l.url));
-  const terug=q?'<button type="button" class="btn ghost mw-terug" id="mw-terug">Terug naar zoekresultaten</button>':"";
+  const terug=(start.length||q)?`<div class="row mw-terug" style="gap:8px">${start.length?'<button type="button" class="btn ghost" id="mw-start">&larr; Start hier</button>':""}${q?'<button type="button" class="btn ghost" id="mw-terug">Terug naar zoekresultaten</button>':""}</div>`:"";
   body.innerHTML=`${terug}<div class="card mw-page"><div class="row between" style="align-items:flex-start"><div><div class="eyebrow">${H((HFD.find(h=>h[0]===+p.hoofdstuk)||[,""])[1])}</div><h2>${H(p.titel)}</h2></div>${isMT()?'<button type="button" class="btn ghost" id="mw-edit">Bewerken</button>':""}</div>
     <div class="mw-blok"><h4>Wat het is</h4>${opmaak(p.wat)}</div>
     <div class="mw-blok"><h4>Hoe we het doen</h4>${opmaak(p.hoe)}</div>
@@ -105,7 +108,9 @@ async function nieuwePagina(){if(!isMT()||!db())return;const id=rid();
 document.addEventListener("click",e=>{const a=e.target.closest("section[data-p=medewerkers] a[href^='#']");if(!a)return;const h=a.getAttribute("href").slice(1);
   if(typeof TABS!=="undefined"&&TABS.includes(h)){e.preventDefault();try{showTab(h,true)}catch(x){}}});
 document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!t.closest("section[data-p=medewerkers]"))return;
-  if(t.dataset.mw){K.cur=t.dataset.mw;K.edit=false;K.uitZoek=!!K.zoek.trim();render();const b=$("mw-body");if(b&&matchMedia("(max-width:900px)").matches)b.scrollIntoView({behavior:"smooth"});return}
+  if(t.dataset.hfd){const n=+t.dataset.hfd;if(K.open.has(n))K.open.delete(n);else K.open.add(n);bewaarOpen();render();return}
+  if(t.id==="mw-start"){K.cur="__start";K.edit=false;K.uitZoek=!!K.zoek.trim();render();return}
+  if(t.dataset.mw){const pp=K.list.find(x=>x.id===t.dataset.mw);if(pp&&!K.open.has(+pp.hoofdstuk)){K.open.add(+pp.hoofdstuk);bewaarOpen()}K.cur=t.dataset.mw;K.edit=false;K.uitZoek=!!K.zoek.trim();render();const b=$("mw-body");if(b&&matchMedia("(max-width:900px)").matches)b.scrollIntoView({behavior:"smooth"});return}
   if(t.id==="mw-terug"){K.uitZoek=false;K.edit=false;render();return}
   if(t.id==="mw-edit"){K.edit=true;render();return}
   if(t.id==="mw-cancel"){K.edit=false;render();return}
