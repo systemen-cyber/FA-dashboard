@@ -5,6 +5,7 @@
 (function(){
 "use strict";
 const ACT=[];
+const MO={fp:"m"};
 const klik=(fn,html,tag)=>{ACT.push(fn);return `<${tag||"div"} class="card mo-klik" data-mo="${ACT.length-1}" title="Klik voor de lijst" style="cursor:pointer">${html}</${tag||"div"}>`};
 const stat=(n,v,sub)=>`<div class="eyebrow">${n}</div><div class="stat num">${v}</div><div class="muted" style="font-size:12px">${sub||""}</div>`;
 const st=j=>`<span class="status ${j.cls}" style="padding:1px 8px">${j.label}</span>`;
@@ -68,23 +69,21 @@ function renderMT(){
     const sb=`stand per ${dLabel(o.datum)}`;
     h5=`<div class="grid3c">${[["Lopend",eur(lop)],["On hold",hold==null?"–":eur(hold)],["Totaal",eur(tot)]].map(([n,v])=>klik(()=>openDetail("Orderportefeuille",`Weekstanden in ${mo}. Bruto marge van getekende opdrachten die nog uitgevoerd moeten worden.`,lijst()),stat(n,v,sb))).join("")}</div>`}
 
-  // 6. Gerealiseerd tegenover begroting (zelfde rekenregels als Cijfers & begroting), maand en YTD
-  const y=m.slice(0,4),tm=[...Array(+m.slice(5))].map((_,i)=>y+"-"+String(i+1).padStart(2,"0")).filter(x=>finHas("werkelijk",x));
+  // 6. Gerealiseerd tegenover begroting (zelfde rekenregels als Cijfers & begroting): knoppen maand | YTD, volledige resultatenrekening
+  const y=m.slice(0,4),Mn=MONTHS[+m.slice(5)-1],tm=[...Array(+m.slice(5))].map((_,i)=>y+"-"+String(i+1).padStart(2,"0")).filter(x=>finHas("werkelijk",x));
   const bud=["50k","100k"].filter(b=>FIN.docs.some(d=>d.soort==="begroting-"+b));
+  const ytdL=tm.length>1?"jan t/m "+Mn.slice(0,3):"jan";
   let h6;
   if(!finHas("werkelijk",m))h6=`<div class="empty">Nog geen gerealiseerde cijfers voor ${esc(mo)}. Vul ze in bij Cijfers &amp; begroting.</div>`;
   else{
-    const RG=[["omzet","Netto-omzet",1],["bruto","Brutomarge",1],["kosten","Som der bedrijfskosten",-1],["res","Resultaat",1],["ebitda","EBITDA",1]];
-    const blok=(mnd)=>{const W=finSom("werkelijk",mnd),B=bud.map(b=>finSom("begroting-"+b,mnd));
-      return RG.map(([k,l,sg])=>({l,w:W[k],b:B.map(x=>x[k]),sg}))};
-    const A=blok([m]),Y=blok(tm);
-    const cel=(w,b,sg)=>{const d=w-b,c=Math.abs(d)<1?"muted":d*sg>=0?"good":"bad";return `<td class="r num">${eur(b)}<div style="font-size:11px;color:var(--${c})">${d>=0?"+":"−"}${eur(Math.abs(d))}</div></td>`};
-    const kop=bud.map(b=>`<th class="r">Begroting ${b}</th>`).join("");
-    const ytdL=tm.length>1?"jan t/m "+MONTHS[+m.slice(5)-1].slice(0,3):"jan";
-    h6=`<div class="tbl"><table class="fin-tb"><thead><tr><th></th><th class="r" colspan="${1+bud.length}">${esc(mo)}</th><th class="r" colspan="${1+bud.length}">YTD (${esc(ytdL)} ${y})</th></tr>
-      <tr><th></th><th class="r">Gerealiseerd</th>${kop}<th class="r">Gerealiseerd</th>${kop}</tr></thead><tbody>
-      ${A.map((r,i)=>{const q=Y[i];return `<tr${r.l==="Brutomarge"||r.l==="Resultaat"?' class="sub"':""}><td>${esc(r.l)}</td><td class="r num"><b>${eur(r.w)}</b></td>${r.b.map(b=>cel(r.w,b,r.sg)).join("")}<td class="r num"><b>${eur(q.w)}</b></td>${q.b.map(b=>cel(q.w,b,q.sg)).join("")}</tr>`}).join("")}</tbody></table></div>
-      <p class="muted" style="font-size:12px;margin:8px 0 0">Onder de begroting staat de afwijking: groen = beter dan begroot. YTD telt alleen maanden met gerealiseerde cijfers. <a href="#financieel" id="mo-naar-fin">Naar Cijfers &amp; begroting</a></p>`}
+    const mnd=MO.fp==="ytd"?tm:[m];const W=finSom("werkelijk",mnd),B=bud.map(b=>finSom("begroting-"+b,mnd));
+    const RG=[["omzet","Netto-omzet",1],["kostprijs","Kostprijs van de omzet",-1],["bruto","Brutomarge",1,"sub"],...FIN_KOSTEN.map(k=>[k,FIN_REGELS.find(r=>r[0]===k)[1],-1]),["kosten","Som der bedrijfskosten",-1,"sub"],["bedr","Bedrijfsresultaat",1],["rente","Rentelasten en soortgelijke kosten",-1],["res","Resultaat uit gewone bedrijfsuitoefening",1,"sub"],["ebitda","EBITDA",1]];
+    const bo=(x,c)=>c==="sub"?`<b>${x}</b>`:x;
+    const cel=(w,b,sg,c)=>{const d=w-b,kl=Math.abs(d)<1?"muted":d*sg>=0?"good":"bad";return `<td class="r num">${bo(eur(b),c)}</td><td class="r num" style="color:var(--${kl})">${bo(Math.abs(d)<1?"–":(d>0?"+":"−")+eur(Math.abs(d)),c)}</td>`};
+    const seg=`<div class="seg" id="mo-fp" style="margin:0 0 12px"><button type="button" data-fp="m" aria-pressed="${MO.fp!=="ytd"}">${esc(Mn.charAt(0).toUpperCase()+Mn.slice(1))}</button><button type="button" data-fp="ytd" aria-pressed="${MO.fp==="ytd"}">YTD (${esc(ytdL)})</button></div>`;
+    h6=seg+`<div class="tbl"><table class="fin-tb"><thead><tr><th>Resultatenrekening</th><th class="r">Gerealiseerd</th>${bud.map(b=>`<th class="r">Begroting ${b}</th><th class="r">Afwijking</th>`).join("")}</tr></thead><tbody>
+      ${RG.map(([k,l,sg,c])=>`<tr class="${c||""}"><td>${bo(esc(l),c)}</td><td class="r num">${bo(eur(W[k]),c)}</td>${B.map(b=>cel(W[k],b[k],sg,c)).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">${MO.fp==="ytd"?"YTD telt alleen maanden met gerealiseerde cijfers. ":""}Afwijking groen = beter dan begroot. <a href="#financieel" id="mo-naar-fin">Naar Cijfers &amp; begroting</a></p>`}
 
   el.innerHTML=`<h3 style="margin:4px 0 10px">Funnel</h3><div class="grid4">${h1}</div>
     <h3 style="margin:22px 0 10px">Leads per soort</h3><div class="grid3c">${h2}</div>
@@ -94,6 +93,6 @@ function renderMT(){
     <div class="card" style="margin-top:22px"><h3>Gerealiseerd tegenover begroting</h3><div style="margin-top:10px">${h6}</div></div>`;
 }
 window.renderMT=renderMT;
-document.addEventListener("click",e=>{if(e.target.closest("#mo-naar-fin")){e.preventDefault();FIN.per=S.month;showTab("financieel",true);renderFin();return}});
+document.addEventListener("click",e=>{const b=e.target.closest("#mo-fp button");if(b){MO.fp=b.dataset.fp;renderMT();return}if(e.target.closest("#mo-naar-fin")){e.preventDefault();FIN.per=MO.fp==="ytd"?"ytd":S.month;showTab("financieel",true);renderFin();return}});
 document.addEventListener("click",e=>{const c=e.target.closest("#mo-main [data-mo]");if(!c)return;e.preventDefault();const f=ACT[+c.dataset.mo];if(f)f()});
 })();
