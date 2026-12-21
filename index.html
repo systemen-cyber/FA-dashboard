@@ -523,10 +523,6 @@ body.klantmodus #ds-titel{font-size:30px}
     <div class="mapc" data-mapc="d-projecten">
     <button data-t="projecten"><svg><use href="#i-cal"/></svg>Projecten</button>
     </div>
-    <button type="button" class="map sub fin-only" data-map="d-financieel" aria-expanded="true" hidden>Financieel<i class="chev"></i></button>
-    <div class="mapc" data-mapc="d-financieel">
-    <button data-t="financieel" class="fin-only" hidden><svg><use href="#i-lock"/></svg>Financieel</button>
-    </div>
     <button type="button" class="map sub" data-map="d-beheer" aria-expanded="true">Beheer<i class="chev"></i></button>
     <div class="mapc" data-mapc="d-beheer">
     <button data-t="targets"><svg><use href="#i-target"/></svg>Targets</button>
@@ -538,6 +534,13 @@ body.klantmodus #ds-titel{font-size:30px}
     <button data-t="dossiers"><svg><use href="#i-intake"/></svg>Klantdossiers</button>
     <button data-t="medewerkers"><svg><use href="#i-leads"/></svg>Medewerkers</button>
     <button data-t="ontwikkeling"><svg><use href="#i-target"/></svg>Ontwikkeling</button>
+    </div>
+    <button type="button" class="map fin-only" data-map="mt" aria-expanded="true" hidden><svg><use href="#i-lock"/></svg>MT<i class="chev"></i></button>
+    <div class="mapc" data-mapc="mt">
+    <button data-t="financieel" class="fin-only" hidden><svg><use href="#i-euro"/></svg>Cijfers &amp; begroting</button>
+    <button data-t="maandoverleg" class="fin-only" hidden><svg><use href="#i-cal"/></svg>Maandoverleg</button>
+    <button data-t="kwartaaloverleg" class="fin-only" hidden><svg><use href="#i-cal"/></svg>Kwartaaloverleg</button>
+    <button data-t="mtteam" class="fin-only" hidden><svg><use href="#i-leads"/></svg>Team</button>
     </div>
   </nav>
   <span class="sp"></span>
@@ -648,9 +651,27 @@ body.klantmodus #ds-titel{font-size:30px}
       <div id="odoo"></div>
     </section>
 
+    <section data-p="maandoverleg" hidden>
+      <div class="ph"><div><div class="eyebrow">MT</div><h1>Maandoverleg</h1><div class="muted" style="font-size:13px;margin-top:4px" id="mo-sub"></div></div><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
+      <div class="mt-lock" data-mt="maandoverleg"></div>
+      <div class="mt-main" data-mt="maandoverleg" id="mo-main" hidden></div>
+    </section>
+
+    <section data-p="kwartaaloverleg" hidden>
+      <div class="ph"><div><div class="eyebrow">MT</div><h1>Kwartaaloverleg</h1></div><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
+      <div class="mt-lock" data-mt="kwartaaloverleg"></div>
+      <div class="mt-main" data-mt="kwartaaloverleg" hidden><div class="card"><div class="empty">Deze pagina wordt nog ingericht.</div></div></div>
+    </section>
+
+    <section data-p="mtteam" hidden>
+      <div class="ph"><div><div class="eyebrow">MT</div><h1>Team</h1></div><button class="btn ghost" data-mt-lock type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
+      <div class="mt-lock" data-mt="mtteam"></div>
+      <div class="mt-main" data-mt="mtteam" hidden><div class="card"><div class="empty">Deze pagina wordt nog ingericht.</div></div></div>
+    </section>
+
     <section data-p="financieel" hidden>
-      <div class="ph"><div><div class="eyebrow">Financieel</div><h1>Financieel</h1></div><button class="btn ghost" id="fin-lockbtn" type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
-      <div id="fin-lock"></div>
+      <div class="ph"><div><div class="eyebrow">MT</div><h1>Cijfers &amp; begroting</h1></div><button class="btn ghost" id="fin-lockbtn" type="button" hidden><svg><use href="#i-lock"/></svg>Vergrendelen</button></div>
+      <div id="fin-lock" class="mt-lock" data-mt="financieel"></div>
       <div id="fin-main" hidden>
         <div id="fin-head"></div>
         <div class="card"><h3 id="fin-ytd-t">Cijfers</h3><div class="muted" style="font-size:12px" id="fin-ytd-sub"></div>
@@ -813,7 +834,8 @@ const TARGET_FIELDS=[
  ["kevin_intakes","Kevin","Intakes"],["kevin_bruto","Kevin","Bruto marge (€)"],["kevin_bruto_min","Kevin","Ondergrens bruto marge (€)"],
  ["lars_intakes","Lars","Gekwalificeerde intakes"],["lars_intakes_min","Lars","Ondergrens intakes"]];
 const MONTHS=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
-const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub","medewerkers","ontwikkeling"];
+const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub","medewerkers","ontwikkeling","maandoverleg","kwartaaloverleg","mtteam"];
+const MT_TABS=["financieel","maandoverleg","kwartaaloverleg","mtteam"];
 const GROEP={leads:"marketing",kosten:"marketing",socials:"marketing",intakes:"sales",marge:"sales",odoo:"sales"};
 const S={intakes:[],marge:[],leads:[],targets:{},odoo:null,trend:[],orders:[],trendRange:8,bronRange:"m",kosten:[],trendHide:{},month:null,tab:"overzicht",db:null,user:null,meId:null,meName:"",canEdit:false,readOnly:false,editInt:null,editMg:null,profielen:{},meAvatar:"",seen:null,celebrated:new Set(),loaded:false};
 const $=id=>document.getElementById(id);
@@ -1589,6 +1611,7 @@ function showTab(t,push){if(!TABS.includes(t))t="overzicht";S.tab=t;document.que
   document.querySelectorAll("#menu button,.subnav button").forEach(b=>{if(b.dataset.t===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   document.querySelectorAll("#bottom button").forEach(b=>{if(b.dataset.t===t||(b.dataset.g&&b.dataset.g===GROEP[t]))b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   if(typeof openMapVan==="function")openMapVan(t);
+  if(MT_TABS.includes(t)&&typeof renderFin==="function")renderFin();
   if(push)try{history.replaceState(null,"","#"+t)}catch(e){}
   window.scrollTo({top:0,behavior:reduce?"auto":"smooth"});setTimeout(revealAll,0)}
 document.querySelectorAll("#menu,#bottom").forEach(n=>n.addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(b)showTab(b.dataset.t,true)}));
@@ -1693,7 +1716,7 @@ let palSel=0,palItems=[];
 function palData(q){
   q=q.trim().toLowerCase();
   const acts=[["Nieuwe intake","#i-plus",()=>openDrawer("intake"),"actie"],["Bruto marge toevoegen","#i-plus",()=>openDrawer("marge"),"actie"],["Overige aanvraag toevoegen","#i-plus",()=>openDrawer("lead"),"actie"],["Mijn profiel en foto","#i-home",()=>openProfile(),"actie"],
-    ...TABS.map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Financieel",socials:"Socials",saleshub:"Sales Hub",medewerkers:"Medewerkers",ontwikkeling:"Ontwikkeling"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
+    ...TABS.filter(t=>S.canEdit||!MT_TABS.includes(t)).map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Cijfers & begroting",maandoverleg:"Maandoverleg",kwartaaloverleg:"Kwartaaloverleg",mtteam:"MT Team",dossiers:"Klantdossiers",socials:"Socials",saleshub:"Sales Hub",medewerkers:"Medewerkers",ontwikkeling:"Ontwikkeling"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
   const recs=[...S.intakes.map(i=>[i.klant,"#i-intake",()=>{showTab("intakes",true);editIntake(i.id)},"intake · "+(i.door||"")]),...S.marge.map(x=>[x.deal,"#i-euro",()=>{showTab("marge",true);editMarge(x.id)},eurK(x.bedrag)])];
   const all=q?[...acts,...recs].filter(a=>String(a[0]).toLowerCase().includes(q)||String(a[3]).toLowerCase().includes(q)):acts;
   return all.slice(0,12);
@@ -1877,11 +1900,11 @@ function finSom(soort,maanden){const t={};maanden.forEach(m=>{const d=FIN.docs.f
 const finHas=(soort,m)=>FIN.docs.some(x=>x.id===soort+"-"+m);
 const finCF=c=>(+c.bank||0)+(+c.deb||0)-(+c.cred||0)-2*(+c.mk||0);
 function finLockHtml(){
-  if(!S.canEdit)return `<div class="card"><div class="empty">Financieel is alleen voor Stijn, Sil, Timo en Jeroen.</div></div>`;
-  return `<div class="card" style="max-width:420px"><h3>Vul je pincode opnieuw in</h3><p class="muted" style="font-size:13px;margin:2px 0 12px">Financiële cijfers zijn extra afgeschermd. Na 30 minuten of bij herladen vergrendelt de pagina weer.</p>
+  if(!S.canEdit)return `<div class="card"><div class="empty">MT is alleen voor Stijn, Sil, Timo en Jeroen.</div></div>`;
+  return `<div class="card" style="max-width:420px"><h3>Vul je pincode opnieuw in</h3><p class="muted" style="font-size:13px;margin:2px 0 12px">De MT-map is extra afgeschermd. Na 30 minuten of bij herladen gaat hij weer op slot.</p>
     <form class="f" id="fin-pin-form" style="grid-template-columns:1fr auto;align-items:end"><label>Pincode<input id="fin-pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" pattern="[0-9]{6}" required></label><button class="btn primary" type="submit">Openen</button></form>
     <p class="muted" id="fin-pin-msg" style="font-size:13px;margin:8px 0 0"></p></div>`}
-function finLock(){FIN.open=false;clearTimeout(FIN.timer);$("fin-lock").innerHTML="";renderFin()}
+function finLock(){FIN.open=false;clearTimeout(FIN.timer);document.querySelectorAll(".mt-lock").forEach(x=>x.innerHTML="");renderFin()}
 document.addEventListener("submit",async e=>{
   if(e.target.id==="fin-pin-form"){e.preventDefault();const pin=$("fin-pin").value.trim(),msg=$("fin-pin-msg");
     if(!/^\d{6}$/.test(pin)){msg.textContent="Vul je 6 cijfers in.";return}msg.textContent="Even checken…";
@@ -1909,12 +1932,15 @@ function finSplitCheck(){const el=$("fin-split-check");if(!el)return;const v=k=>
 document.addEventListener("input",e=>{if(e.target.id&&e.target.id.startsWith("fin-r-omzet"))finSplitCheck()});
 document.addEventListener("click",e=>{if(e.target.closest("[data-omzet-tgl]")){FIN.omzetOpen=!FIN.omzetOpen;renderFin()}});
 document.addEventListener("click",async e=>{const b=e.target.closest("#fin-per button");if(b){FIN.per=b.dataset.p;renderFin();return}
-  if(e.target.closest("#fin-lockbtn")){finLock();return}
+  if(e.target.closest("#fin-lockbtn,[data-mt-lock]")){finLock();return}
   const x=e.target.closest("[data-fin-del]");if(x){await del("financieel",x.dataset.finDel,x)}});
 function renderFin(){
   const open=FIN.open&&S.canEdit;$("fin-main").hidden=!open;$("fin-lockbtn").hidden=!open;
-  if(!open){if(!$("fin-pin"))$("fin-lock").innerHTML=finLockHtml();return}
-  $("fin-lock").innerHTML="";
+  document.querySelectorAll(".mt-main").forEach(x=>x.hidden=!open);document.querySelectorAll("[data-mt-lock]").forEach(x=>x.hidden=!open);
+  // Eén slot voor de hele MT-map; het formulier staat alleen op de open MT-pagina (unieke id's).
+  document.querySelectorAll(".mt-lock").forEach(x=>{if(open||x.dataset.mt!==S.tab){x.innerHTML="";return}if(!x.querySelector("#fin-pin"))x.innerHTML=finLockHtml()});
+  if(typeof renderMT==="function")renderMT();
+  if(!open)return;
   // Cashflow
   const cf=FIN.docs.filter(d=>d.soort==="cashflow").sort((a,b)=>String(b.datum).localeCompare(String(a.datum)));const c=cf[0];
   $("fin-cf-per").textContent=c?"Stand per "+dLabel(c.datum)+(c.door?" · "+c.door:""):"";
@@ -2095,6 +2121,7 @@ async function boot(){
 <script src="saleshub.js"></script>
 <script src="medewerkers.js"></script>
 <script src="ontwikkeling.js"></script>
+<script src="mt.js"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
 </html>

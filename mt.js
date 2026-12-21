@@ -1,0 +1,79 @@
+/* FA COCKPIT: MT-map, pagina Maandoverleg.
+   Alleen admins (MT), achter hetzelfde pincodeslot als Cijfers & begroting (FIN.open in index.html).
+   Leest alleen data die de cockpit al heeft (leads, intakes, marge, targets, orderportefeuille) voor de maand bovenin.
+   Niets opnieuw opslaan. Klik op een getal = de lijst erachter. */
+(function(){
+"use strict";
+const ACT=[];
+const klik=(fn,html,tag)=>{ACT.push(fn);return `<${tag||"div"} class="card mo-klik" data-mo="${ACT.length-1}" title="Klik voor de lijst" style="cursor:pointer">${html}</${tag||"div"}>`};
+const stat=(n,v,sub)=>`<div class="eyebrow">${n}</div><div class="stat num">${v}</div><div class="muted" style="font-size:12px">${sub||""}</div>`;
+const st=j=>`<span class="status ${j.cls}" style="padding:1px 8px">${j.label}</span>`;
+const dealsVan=(M,f)=>M.filter(f);
+const isOverig=l=>l.type!=="E-book"&&l.type!=="Offerteaanvraag";
+
+function renderMT(){
+  const el=document.getElementById("mo-main");if(!el)return;
+  if(!(FIN.open&&S.canEdit)){el.innerHTML="";return}
+  const sub=document.getElementById("mo-sub");
+  const m=S.month;if(!m){el.innerHTML="";return}
+  if(sub)sub.textContent=monthLabel(m).replace(/^./,c=>c.toUpperCase())+". Kies de maand bovenin. Klik op een getal voor de lijst.";
+  ACT.length=0;
+  const s=stats(m),T=s.T,mo=monthLabel(m);
+  const V=s.M.filter(x=>x.soort==="Voortraject");
+
+  // 1. Funnel
+  const fun=[["Leads",s.leads,T.fa_leads,false,()=>openDetail("Leads",`${mo} · ${s.leads} leads.`,leadLijst(s.L,true))],
+    ["Intakes",s.intakes,T.fa_intakes,false,()=>openDetail("Intakes",`${mo} · ${s.intakes} intakes, geteld op de datum van inplannen.`,intakeLijst(s.I))],
+    ["Voortrajecten",V.length,T.fa_voortrajecten,false,()=>openDetail("Voortrajecten",`${mo} · ${V.length} deals.`,dealLijst(V))],
+    ["Bruto marge",s.bruto,T.fa_bruto,true,()=>openDetail("Bruto marge",`${mo} · ${s.M.length} deals.`,dealLijst(s.M))]];
+  const h1=fun.map(([n,v,t,money,fn])=>{const j=judge(v,t,m,money);return klik(fn,stat(n,money?eur(v):fmtN(v),t?`van ${money?eur(t):fmtN(t)} · ${st(j)}`:"nog geen target"))}).join("");
+
+  // 2. Leads per soort
+  const tOf=+T.fa_offertes||25;
+  const soorten=[["Offerteaanvragen",l=>l.type==="Offerteaanvraag",tOf],["Softleads",l=>l.type==="E-book",null],["Overige aanvragen",isOverig,null]];
+  const h2=soorten.map(([n,f,t])=>{const LL=s.L.filter(f);const j=judge(LL.length,t,m,false);
+    return klik(()=>openDetail(n,`${mo} · ${LL.length} ${LL.length===1?"lead":"leads"}.`,leadLijst(LL,true)),stat(n,fmtN(LL.length),t?`van ${t} · ${st(j)}`:n==="Softleads"?"e-books":"bellen, mail, netwerk, social"))}).join("");
+
+  // 3. Targets per persoon (zelfde indeling als Overzicht)
+  const I=(p)=>s.I.filter(i=>i.door===p),Mp=(p)=>s.M.filter(x=>x.persoon===p);
+  const rijen=[
+    ["Stijn","Intakes",s.intakesBy.Stijn||0,T.stijn_intakes,false,()=>intakeLijst(I("Stijn"))],
+    ["Stijn","Voortrajecten",s.voortrajectenStijn,T.stijn_voortrajecten,false,()=>dealLijst(Mp("Stijn").filter(x=>x.soort==="Voortraject"))],
+    ["Stijn","Bruto marge",s.brutoBy.Stijn||0,T.stijn_bruto,true,()=>dealLijst(Mp("Stijn"))],
+    ["Timo","Bruto marge",s.brutoBy.Timo||0,T.timo_bruto,true,()=>dealLijst(Mp("Timo"))],
+    ["Kevin","Intakes",s.intakesBy.Kevin||0,T.kevin_intakes,false,()=>intakeLijst(I("Kevin"))],
+    ["Kevin","Bruto marge",s.brutoBy.Kevin||0,T.kevin_bruto,true,()=>dealLijst(Mp("Kevin"))],
+    ["Lars","Gekwalificeerde intakes",s.intakesBy.Lars||0,T.lars_intakes,false,()=>intakeLijst(I("Lars"))]];
+  const h3=`<div class="tbl"><table><thead><tr><th>Persoon</th><th>Target</th><th class="r">Stand</th><th class="r">Target</th><th>Status</th></tr></thead><tbody>${rijen.map(([p,k,v,t,money,lijst],i)=>{const j=judge(v,t,m,money);ACT.push(()=>openDetail(p+" · "+k,mo,lijst()));
+    return `<tr class="click" data-mo="${ACT.length-1}" title="Klik voor de lijst"><td><b>${esc(p)}</b></td><td>${esc(k)}</td><td class="r num"><b>${money?eur(v):fmtN(v)}</b></td><td class="r num">${t?(money?eur(t):fmtN(t)):"–"}</td><td>${st(j)}</td></tr>`}).join("")}</tbody></table></div>`;
+
+  // 4. Bruto marge per persoon per soort
+  const per=[...new Set(s.M.map(x=>x.persoon||"Onbekend"))].sort((a,b)=>(s.brutoBy[b]||0)-(s.brutoBy[a]||0));
+  const srt=[...new Set(s.M.map(x=>x.soort||"Geen soort"))].sort((a,b)=>(s.soortBy[b==="Geen soort"?"Onbekend":b]||0)-(s.soortBy[a==="Geen soort"?"Onbekend":a]||0));
+  const cel=(f,titel)=>{const MM=s.M.filter(f);const v=MM.reduce((a,x)=>a+(+x.bedrag||0),0);if(!MM.length)return `<td class="r num muted">–</td>`;
+    ACT.push(()=>openDetail(titel,`${mo} · ${MM.length} ${MM.length===1?"deal":"deals"}.`,dealLijst(MM)));return `<td class="r num"><a href="#" class="mo-cel" style="color:var(--fg);text-decoration:none;border-bottom:1px dashed var(--line)" data-mo="${ACT.length-1}">${eur(v)}</a></td>`};
+  const pf=p=>x=>(x.persoon||"Onbekend")===p,sf=k=>x=>(x.soort||"Geen soort")===k;
+  const h4=s.M.length?`<div class="tbl"><table><thead><tr><th>Persoon</th>${srt.map(k=>`<th class="r">${esc(k)}</th>`).join("")}<th class="r">Totaal</th></tr></thead><tbody>
+    ${per.map(p=>`<tr><td><b>${esc(p)}</b></td>${srt.map(k=>cel(x=>pf(p)(x)&&sf(k)(x),p+" · "+k)).join("")}${cel(pf(p),p+" · bruto marge")}</tr>`).join("")}
+    <tr style="border-top:2px solid var(--line)"><td><b>Totaal FA</b></td>${srt.map(k=>cel(sf(k),k)).join("")}${cel(()=>true,"Bruto marge")}</tr></tbody></table></div>`:`<div class="empty">Nog geen deals in ${esc(mo)}.</div>`;
+
+  // 5. Orderportefeuille: laatste weekstand t/m het einde van de maand
+  const eind=m+"-31",W=ordersAll().filter(x=>String(x.datum)<=eind).sort((a,b)=>String(b.datum).localeCompare(String(a.datum))||String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+  const o=W[0];let h5;
+  if(!o)h5=`<div class="card"><div class="empty">Nog geen stand van de orderportefeuille.</div></div>`;
+  else{const lop=ordLop(o),hold=ordHold(o),tot=+o.bedrag||(lop+(hold||0));
+    const lijst=()=>{const R=W.filter(x=>ym(x.datum)===m);const rows=R.length?R:[o];
+      return `<div class="tbl"><table><thead><tr><th>Stand per</th><th class="r">Lopend</th><th class="r">On hold</th><th class="r">Totaal</th><th>Door</th></tr></thead><tbody>${rows.map(x=>`<tr><td class="num">${dLabel(x.datum)}</td><td class="r num">${eur(ordLop(x))}</td><td class="r num">${ordHold(x)==null?"–":eur(ordHold(x))}</td><td class="r num"><b>${eur(+x.bedrag||ordLop(x))}</b></td><td>${esc(x.door||"")}</td></tr>`).join("")}</tbody></table></div>${noot(o)}`};
+    const noot=o=>o.notitie?`<p class="muted" style="font-size:12px;margin-top:10px">${esc(o.notitie)}</p>`:"";
+    const sb=`stand per ${dLabel(o.datum)}`;
+    h5=`<div class="grid3c">${[["Lopend",eur(lop)],["On hold",hold==null?"–":eur(hold)],["Totaal",eur(tot)]].map(([n,v])=>klik(()=>openDetail("Orderportefeuille",`Weekstanden in ${mo}. Bruto marge van getekende opdrachten die nog uitgevoerd moeten worden.`,lijst()),stat(n,v,sb))).join("")}</div>`}
+
+  el.innerHTML=`<h3 style="margin:4px 0 10px">Funnel</h3><div class="grid4">${h1}</div>
+    <h3 style="margin:22px 0 10px">Leads per soort</h3><div class="grid3c">${h2}</div>
+    <div class="card" style="margin-top:22px"><h3>Targets per persoon</h3><div style="margin-top:10px">${h3}</div></div>
+    <div class="card"><h3>Bruto marge per persoon en soort</h3><div style="margin-top:10px">${h4}</div></div>
+    <h3 style="margin:22px 0 10px">Orderportefeuille</h3>${h5}`;
+}
+window.renderMT=renderMT;
+document.addEventListener("click",e=>{const c=e.target.closest("#mo-main [data-mo]");if(!c)return;e.preventDefault();const f=ACT[+c.dataset.mo];if(f)f()});
+})();
