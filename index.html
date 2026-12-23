@@ -1439,7 +1439,10 @@ const SERIES=[
 // Oudere handmatige weekstanden blijven de historie voor grafiek, target-startpunt en overleg.
 const ordOdooStand=()=>{const T=S.projOrd&&S.projOrd.totaal;if(!T||T.totaal==null)return null;
   return {id:"odoo",datum:today(),lopend:+T.lopend||0,onHold:+T.onHold||0,bedrag:+T.totaal||0,door:"Odoo",notitie:"Automatisch uit Odoo",createdAt:"9999"}};
-const ordersAll=()=>{const o=ordOdooStand(),h=S.orders.filter(x=>x.datum);return o?h.filter(x=>x.datum<o.datum).concat(o):h};
+// Historie: handmatige weekstanden tot de eerste Odoo-dagstand (projecten/orderportefeuille-dag-*), daarna alleen Odoo-dagstanden.
+const ordersAll=()=>{const D=(S.projOrdDag||[]).filter(x=>x.datum).map(x=>({...x,id:"odoo-"+x.datum,door:"Odoo",notitie:"Automatisch uit Odoo",createdAt:"9998"}));
+  const eerste=D.length?D.map(x=>x.datum).sort()[0]:null;let h=S.orders.filter(x=>x.datum&&(!eerste||x.datum<eerste)).concat(D);
+  const o=ordOdooStand();return o?h.filter(x=>x.datum<o.datum).concat(o):h};
 // Sinds 11 dec: stand gesplitst in lopend en on hold; bedrag = totaal. Oude standen zonder splitsing tellen als lopend.
 const ordLop=x=>x?(x.lopend!=null?+x.lopend:+x.bedrag||0):null;
 const ordHold=x=>x&&x.onHold!=null?+x.onHold:null;
@@ -2153,7 +2156,7 @@ async function boot(){
   // Leads met telt:false (dubbel of in Odoo samengevoegd, gemarkeerd door de leadcontrole) tellen nergens mee.
   const sub=(path,key)=>db.collection(path).onSnapshot(snap=>{let a=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>key!=="leads"||x.telt!==false);if(key==="leads"){S.cac=a.find(x=>x.id==="cac")||null;a=samenEbooks(a.filter(x=>x.id!=="cac"))}S.all[key]=a;applyLand();render();if(!sub["_"+key]){sub["_"+key]=1;done()}},lost);
   sub("intakes","intakes");sub("marge","marge");sub("leads","leads");
-  db.collection("projecten").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="alle");S.projAll=d?d.data():null;applyLand();const cv=snap.docs.find(x=>x.id==="conversie-design");S.projConv=cv?cv.data():null;const vt=snap.docs.find(x=>x.id==="conversie-voortraject");const op=snap.docs.find(x=>x.id==="orderportefeuille");S.projOrd=op?op.data():null;S.projVt=vt?vt.data():null;const clv=snap.docs.find(x=>x.id==="clv");S.projClv=clv?clv.data():null;const cap=snap.docs.find(x=>x.id==="capaciteit");S.projCap=cap?cap.data():null;S.projConvMaand={};snap.docs.forEach(x=>{if(String(x.id).startsWith("conversie-maand-")){const v=x.data();if(v&&v.maand)S.projConvMaand[v.maand]=v}});render()},()=>{});
+  db.collection("projecten").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="alle");S.projAll=d?d.data():null;applyLand();const cv=snap.docs.find(x=>x.id==="conversie-design");S.projConv=cv?cv.data():null;const vt=snap.docs.find(x=>x.id==="conversie-voortraject");const op=snap.docs.find(x=>x.id==="orderportefeuille");S.projOrd=op?op.data():null;S.projOrdDag=snap.docs.filter(x=>String(x.id).startsWith("orderportefeuille-dag-")).map(x=>x.data());S.projVt=vt?vt.data():null;const clv=snap.docs.find(x=>x.id==="clv");S.projClv=clv?clv.data():null;const cap=snap.docs.find(x=>x.id==="capaciteit");S.projCap=cap?cap.data():null;S.projConvMaand={};snap.docs.forEach(x=>{if(String(x.id).startsWith("conversie-maand-")){const v=x.data();if(v&&v.maand)S.projConvMaand[v.maand]=v}});render()},()=>{});
   db.collection("kosten").onSnapshot(snap=>{S.kosten=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection("odoo_trend").onSnapshot(snap=>{S.trend=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection("orderportefeuille").onSnapshot(snap=>{S.orders=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
