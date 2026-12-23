@@ -362,6 +362,7 @@ nav.menu button[aria-current="page"]{background:linear-gradient(90deg,rgba(39,15
 .legend .lg i{width:14px;height:4px;border-radius:2px;display:inline-block}
 .legend .lg.off{opacity:.4;text-decoration:line-through}
 @media (max-width:900px){.grid3c{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.ord-odoo{grid-column:auto!important}}
 /* ---------- Pincode ---------- */
 #lock{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-right,0px)) 24px max(16px,env(safe-area-inset-left,0px));background:radial-gradient(120% 80% at 80% 0%,#13283A 0%,#0D1B26 55%,#050B11 100%);overflow:auto}
 #lock::before{content:"";position:absolute;width:520px;height:520px;right:-140px;top:-180px;background:conic-gradient(from 120deg,#279FDA,#9CCBEA,#50ACE2,#279FDA);filter:blur(80px);opacity:.35;border-radius:42% 58% 63% 37%/41% 44% 56% 59%;animation:morph 22s ease-in-out infinite}
@@ -1434,7 +1435,11 @@ const SERIES=[
   ["fc2027Gew","Verkoop 2027 gewogen","#279FDA","","vk2027"],
   ["rl2027Ong","Realisatie 2027 ongewogen","#8C99A3","6 4","rl2027"],
   ["rl2027Gew","Realisatie 2027 gewogen","var(--fg)","","rl2027"]];
-const ordersAll=()=>S.orders.filter(x=>x.datum);
+// Sinds 23 dec: de actuele stand komt uit Odoo (projecten/orderportefeuille) en telt als stand van vandaag.
+// Oudere handmatige weekstanden blijven de historie voor grafiek, target-startpunt en overleg.
+const ordOdooStand=()=>{const T=S.projOrd&&S.projOrd.totaal;if(!T||T.totaal==null)return null;
+  return {id:"odoo",datum:today(),lopend:+T.lopend||0,onHold:+T.onHold||0,bedrag:+T.totaal||0,door:"Odoo",notitie:"Automatisch uit Odoo",createdAt:"9999"}};
+const ordersAll=()=>{const o=ordOdooStand(),h=S.orders.filter(x=>x.datum);return o?h.filter(x=>x.datum<o.datum).concat(o):h};
 // Sinds 11 dec: stand gesplitst in lopend en on hold; bedrag = totaal. Oude standen zonder splitsing tellen als lopend.
 const ordLop=x=>x?(x.lopend!=null?+x.lopend:+x.bedrag||0):null;
 const ordHold=x=>x&&x.onHold!=null?+x.onHold:null;
@@ -1511,8 +1516,6 @@ function renderPortfolio(o){
       <div class="muted" style="font-size:12px;margin-top:4px">${Object.entries(z.perPersoon||{}).sort((a,b)=>b[1]-a[1]).map(([p,c])=>esc(p)+" "+c).join(" · ")}</div></button>`:""}
     <div style="display:grid;gap:16px">${chartCard("Portefeuilles per week",["offerteportefeuille","ord","ordTot"])}${chartCard("Forecast 2026 per week",["fc2026Ong","fc2026Gew","rl2026Ong","rl2026Gew"])}${chartCard("Forecast 2027 per week",["fc2027Ong","fc2027Gew","rl2027Ong","rl2027Gew"])}</div>
     <p class="muted" style="font-size:12px;margin:-4px 0 0">Per week telt de laatste stand van die week. De forecast telt alleen kansen met een sluitingsdatum én opleverdatum in Odoo. Verkoop volgt het jaar van de sluitingsdatum, realisatie het jaar van de opleverdatum. Weekstanden van de forecast lopen vanaf week 44.</p>
-    ${S.canEdit?`<div class="card"><h3>Orderportefeuille bijwerken</h3><p class="muted" style="font-size:12px;margin:2px 0 10px">Bruto marge van getekende opdrachten die nog uitgevoerd moeten worden, ongeacht het jaar van uitvoering, gesplitst in lopend en on hold. Het totaal wordt zelf opgeteld. Vul dit elke week in, bijvoorbeeld op maandag. De week wordt uit de datum bepaald.</p>
-      <form class="f" id="ord-form" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr))"><label>Stand per<input id="ord-datum" type="date" required value="${today_()}"></label><label>Lopend (€)<input id="ord-lopend" type="number" min="0" step="any" required></label><label>On hold (€)<input id="ord-hold" type="number" min="0" step="any" required></label><label class="full">Notitie<input id="ord-notitie" placeholder="Bijvoorbeeld: incl. Axon en BASE"></label><div class="full row"><button class="btn primary" type="submit">Opslaan</button></div></form></div>`:""}
   </section>`;
 }
 function today_(){return today()}
@@ -1590,21 +1593,34 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="ord-form")return;
 
 /* Orderportefeuille uit Odoo: berekend door n8n in projecten/orderportefeuille (niets opnieuw rekenen).
    Vervangt sinds 23 dec de handmatige tegel; de handmatige weekstand blijft bestaan voor target, Financieel en overleg. */
+const ordSoortBlok=(titel,x)=>{x=x||{};return `<div style="flex:1;min-width:200px;border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+    <div class="eyebrow" style="margin-bottom:2px">${titel}</div><div class="num" style="font-size:22px;font-weight:700;white-space:nowrap">${eur(x.totaal)}</div>
+    <div class="muted num" style="font-size:12px;white-space:nowrap">lopend ${eur(x.lopend)} · on hold ${eur(x.onHold)}</div></div>`};
 function ordOdooCard(){const O=S.projOrd;
   const info=O&&O.uitleg?` <span aria-label="Uitleg" style="display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font-size:10px;font-weight:700;text-transform:none;vertical-align:1px">i</span>`:"";
-  if(!O)return `<div class="card pcard"><div class="eyebrow">Orderportefeuille</div><div class="stat num">–</div><div class="muted" style="font-size:12px">Nog geen data uit Odoo.</div></div>`;
-  const rij=(n,x)=>{x=x||{};return `<tr><td>${n}</td><td class="r num">${eur(x.lopend)}</td><td class="r num">${eur(x.onHold)}</td><td class="r num"><b>${eur(x.totaal)}</b></td></tr>`};
-  const nc=(O.nietCompleet||[]).length;
-  return `<button class="card click-card pcard" data-od="ordodoo"${O.uitleg?` title="${esc(O.uitleg+" Klik voor de projecten.")}"`:""} style="text-align:left"><div class="row between"><span class="eyebrow">Orderportefeuille${info}</span><span class="muted" style="font-size:12px">uit Odoo</span></div>
-    <div class="stat num">${eur((O.totaal||{}).totaal)}</div>
-    <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:6px"><thead><tr class="muted"><th style="text-align:left;font-weight:600"></th><th class="r" style="font-weight:600">Lopend</th><th class="r" style="font-weight:600">On hold</th><th class="r" style="font-weight:600">Totaal</th></tr></thead><tbody>${rij("Design/voortraject",O.ontwerp)}${rij("Realisatie",O.realisatie)}</tbody></table>
-    ${nc?`<div style="font-size:12px;margin-top:6px;color:var(--warn)">Niet compleet: ${nc} ${nc===1?"project":"projecten"}</div>`:""}</button>`}
-function ordOdooDetail(){const O=S.projOrd;if(!O)return;
-  const L=[...(O.projecten||[])].sort((a,b)=>(+b.bedrag||0)-(+a.bedrag||0));const NC=O.nietCompleet||[];
+  if(!O)return `<div class="card pcard" style="grid-column:span 2"><div class="eyebrow">Orderportefeuille</div><div class="stat num">–</div><div class="muted" style="font-size:12px">Nog geen data uit Odoo.</div></div>`;
+  const T=O.totaal||{},nc=(O.nietCompleet||[]).length;
+  return `<button class="card click-card pcard ord-odoo" data-od="ordodoo"${O.uitleg?` title="${esc(O.uitleg+" Klik voor de projecten.")}"`:""} style="text-align:left;grid-column:span 2">
+    <div class="row between" style="gap:8px;flex-wrap:wrap"><span class="eyebrow">Orderportefeuille${info}</span><span class="muted" style="font-size:12px">uit Odoo · klik voor de projecten</span></div>
+    <div class="stat num" style="white-space:nowrap">${eur(T.totaal)}</div>
+    <div class="muted" style="font-size:12px">nog te factureren bruto marge · lopend ${eur(T.lopend)} · on hold ${eur(T.onHold)}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">${ordSoortBlok("Design / voortraject",O.ontwerp)}${ordSoortBlok("Realisatie",O.realisatie)}</div>
+    ${nc?`<div style="font-size:12px;margin-top:8px;color:var(--warn)">Niet compleet: ${nc} ${nc===1?"project":"projecten"}, zie lijst</div>`:""}</button>`}
+function ordOdooDetail(){const O=S.projOrd;if(!O)return;const NC=O.nietCompleet||[],T=O.totaal||{};
   const pc=v=>v==null?"–":Math.round(+v)+"%";
-  openDetail("Orderportefeuille",`${esc(O.uitleg||"")} Totaal ${eur((O.totaal||{}).totaal)}: lopend ${eur((O.totaal||{}).lopend)}, on hold ${eur((O.totaal||{}).onHold)}.`,
-    (NC.length?`<div style="background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px"><b>Niet compleet</b><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:3px">${NC.map(x=>`<li><b>${esc(x.naam||"")}</b>${x.order?` (${esc(x.order)})`:""}${x.reden?`: ${esc(x.reden)}`:""}</li>`).join("")}</ul></div>`:"")
-    +(L.length?`<div class="tbl"><table><thead><tr><th>Project</th><th>Soort</th><th>Status</th><th class="r">Marge</th><th class="r">Gefactureerd</th><th class="r">Bedrag</th></tr></thead><tbody>${L.map(p=>`<tr><td><b>${esc(p.naam||"")}</b></td><td>${esc(p.soort||"")}</td><td>${(()=>{const st=PJ_STATUS[p.status];return st?`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${st[0]};margin-right:6px"></span>${esc(st[1])}`:esc(p.status||"")})()}</td><td class="r num">${p.marge!=null?eur(p.marge):"–"}</td><td class="r num">${pc(p.pctGefactureerd)}</td><td class="r num"><b>${eur(p.bedrag)}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Geen projecten.</div>`))}
+  const hold=p=>/on.?hold/i.test(String(p.status||""));
+  const st=p=>hold(p)?`<span class="pill" style="background:var(--soft);color:var(--blue);border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap">On hold</span>`:`<span class="pill good" style="border-radius:999px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap">${esc(p.status?String(p.status).charAt(0).toUpperCase()+String(p.status).slice(1):"Lopend")}</span>`;
+  const groep=p=>/ontwerp|design|voortraject/i.test(String(p.soort||""))?"ontwerp":/realisatie|project/i.test(String(p.soort||""))?"realisatie":"overig";
+  const P=[...(O.projecten||[])].sort((a,b)=>(+b.bedrag||0)-(+a.bedrag||0));
+  const sectie=(titel,key,x)=>{const L=P.filter(p=>groep(p)===key);if(!L.length&&!x)return "";x=x||{};
+    return `<div style="margin-top:18px"><div class="row between" style="flex-wrap:wrap;gap:6px;border-bottom:2px solid var(--fg);padding-bottom:6px"><h3 style="margin:0">${titel}</h3>
+      <span class="num" style="font-size:13px">nog in portefeuille <b style="font-size:16px">${eur(x.totaal)}</b> <span class="muted">· lopend ${eur(x.lopend)} · on hold ${eur(x.onHold)}</span></span></div>
+      ${L.length?`<div class="tbl"><table><thead><tr><th>Project</th><th>Status</th><th class="r">Verkochte marge</th><th class="r">Al gefactureerd</th><th class="r">Nog in portefeuille</th></tr></thead><tbody>${L.map(p=>`<tr><td><b>${esc(p.naam||"")}</b></td><td>${st(p)}</td><td class="r num">${p.marge!=null?eur(p.marge):"–"}</td><td class="r num">${pc(p.pctGefactureerd)}</td><td class="r num"><b>${eur(p.bedrag)}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Geen projecten.</div>`}</div>`};
+  openDetail("Orderportefeuille",esc(O.uitleg||""),
+    `<div class="card" style="background:var(--navy);border-color:var(--navy);color:#fff;padding:14px 16px"><div style="font-size:12px;color:#9CB4C8;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Nog in de portefeuille</div><div class="num" style="font-size:30px;font-weight:800;white-space:nowrap">${eur(T.totaal)}</div><div class="num" style="font-size:13px;color:#C9D6E2">lopend ${eur(T.lopend)} · on hold ${eur(T.onHold)}</div></div>`
+    +(NC.length?`<div style="background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;margin-top:14px;font-size:13px"><b>Niet compleet</b><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:3px">${NC.map(x=>`<li><b>${esc(x.naam||"")}</b>${x.order?` (${esc(x.order)})`:""}${x.reden?`: ${esc(x.reden)}`:""}</li>`).join("")}</ul></div>`:"")
+    +sectie("Design / voortraject","ontwerp",O.ontwerp)+sectie("Realisatie","realisatie",O.realisatie)+sectie("Overig","overig",null)
+    +`<p class="muted" style="font-size:12px;margin-top:12px">Nog in portefeuille = verkochte marge die nog gefactureerd moet worden. Bedragen uit Odoo, elk uur bijgewerkt.</p>`)}
 function renderOdoo(){
   const o=S.odoo,el=$("odoo");
   if(document.activeElement&&/^ord-/.test(document.activeElement.id||""))return;
@@ -2005,7 +2021,7 @@ function renderFin(){
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-bottom:22px">${kaart("Netto-omzet",H.omzet,"gerealiseerd "+per,false)}${kaart("Bruto marge",H.bruto,"gerealiseerd "+per+" ("+pc(H.bruto)+")",true)}${kaart("Resultaat",H.res,"uit gewone bedrijfsuitoefening, "+per+" ("+pc(H.res)+")",true)}</div>
       ${restVan?`<div class="eyebrow" style="margin:0 0 8px">Wat we nog moeten: ${restVan} t/m dec ${y}</div>
       <div class="card tbl" style="padding:0"><table class="fin-tb"><thead><tr><th>Begroting</th><th class="r">Doel resultaat FY</th><th class="r">Nog nodig resultaat</th><th class="r">Doel bruto marge FY</th><th class="r">Nog nodig bruto marge</th><th class="r">Dekking (forecast + orderportefeuille)</th><th class="r">Nog te vinden</th></tr></thead><tbody>${rij("50k")}${rij("100k")}</tbody></table></div>
-      <p class="muted" style="font-size:12px;margin:8px 0 22px">Nog nodig = doel uit de begroting min gerealiseerd t/m ${esc(mnL(last))}. Dekking = realisatieforecast ${y} uit Odoo (${eur(fc)}, gewogen: verwachte waarde × slagingskans) plus orderportefeuille lopend (${eur(op)}${lo?", stand "+dLabel(lo.datum):""}, zonder on hold), afgezet tegen de nog benodigde bruto marge. Let op: de orderportefeuille telt alle lopende getekende opdrachten, niet alleen ${y}.</p>`:""}`}}
+      <p class="muted" style="font-size:12px;margin:8px 0 22px">Nog nodig = doel uit de begroting min gerealiseerd t/m ${esc(mnL(last))}. Dekking = realisatieforecast ${y} uit Odoo (${eur(fc)}, gewogen: verwachte waarde × slagingskans) plus orderportefeuille lopend (${eur(op)}${lo?(lo.id==="odoo"?", uit Odoo":", stand "+dLabel(lo.datum)):""}, zonder on hold), afgezet tegen de nog benodigde bruto marge. Let op: de orderportefeuille telt alle lopende getekende opdrachten, niet alleen ${y}.</p>`:""}`}}
   const mn=x=>MONTHS[+x.slice(5)-1],Mn=x=>mn(x).charAt(0).toUpperCase()+mn(x).slice(1);
   if(!FIN.per||(FIN.per!=="ytd"&&!gm.includes(FIN.per)))FIN.per=gm.length?gm[gm.length-1]:"ytd";
   const per=FIN.per==="ytd"?gm:[FIN.per],ytdL=gm.length?(gm.length>1?"jan–"+mn(gm[gm.length-1]).slice(0,3):mn(gm[0]).slice(0,3)):"";
