@@ -467,6 +467,20 @@ nav.menu button.map.sub .chev{width:6px;height:6px}
 .mw-niet h4{color:var(--bad)}.mw-page a{color:var(--blue)}.mw-meta{font-size:12px;margin:8px 0 0}
 .mw-route{margin:8px 0 0;padding-left:22px}.mw-route li{margin:8px 0}.mw-route .mw-a{background:none;border:0;color:var(--blue);font:600 14px var(--font);cursor:pointer;padding:0;margin-right:8px}
 .mw-del{color:var(--bad)}
+/* Afdelingen (afdelingen.js) */
+.mw-grid[hidden],#mw-kop[hidden]{display:none}
+.af-tabs{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px;scroll-margin-top:80px}.af-tabs button{min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 14px var(--font);cursor:pointer}.af-tabs button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+:root[data-theme="dark"] .af-tabs button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#07111A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .af-tabs button[aria-pressed="true"]{background:var(--blue);border-color:var(--blue);color:#07111A}}
+.af-beheer{display:flex;flex-wrap:wrap;gap:18px;margin-top:6px}.af-link{background:none;border:0;padding:8px 0;color:var(--blue);font:600 13px var(--font);cursor:pointer;text-align:left}
+.af-kop{margin:16px 0 12px;gap:12px;flex-wrap:wrap}.af-kop h2{font-size:22px}.af-kop p{margin:2px 0 0;max-width:65ch}#af-zoek{width:280px;max-width:100%;font:16px var(--font)}
+.af-mappen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin-top:14px}.af-mappen h3,.af-start h3{font-size:16px;margin-bottom:6px}
+.af-rij{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:44px;background:none;border:0;border-top:1px solid var(--line);padding:10px 4px;color:var(--fg);font:14px var(--font);text-align:left;cursor:pointer}.af-rij:hover{background:var(--soft)}.af-rij b{font-weight:500}
+.af-start ol{margin:0;padding-left:20px}.af-start .af-link{font-size:14px;padding:6px 0}
+.af-concept{flex:none;font-size:12px;font-weight:600;color:var(--warn);background:var(--warnbg);border-radius:6px;padding:2px 8px;vertical-align:middle}
+.af-page{margin-top:10px;font-size:15px;line-height:1.6}.af-page>p,.af-page>ul,.af-page>ol{max-width:72ch}.af-page h4{margin:18px 0 6px;font-size:15px;letter-spacing:0;text-transform:none}.af-page h3{margin-top:16px}.af-page li{margin:4px 0}
+.af-tab{overflow-x:auto}.af-tab table{border-collapse:collapse;width:100%;min-width:440px;font-size:14px}.af-tab th,.af-tab td{text-align:left;vertical-align:top;padding:8px 10px;border-bottom:1px solid var(--line)}
+.af-klaar{background:var(--soft);border-radius:12px;padding:10px 16px 14px;margin-top:18px}.af-page .af-klaar h4{margin:0}.af-page .af-klaar label{color:var(--fg);font:400 15px/1.5 var(--font);display:flex;gap:10px;align-items:flex-start;padding:7px 0;cursor:pointer}.af-klaar input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--blue)}
 .ow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-items:stretch}.ow-kaart{display:flex;flex-direction:column;gap:6px}.ow-kaart h3{margin:0;font-size:17px}.ow-kaart p{margin:0 0 10px;line-height:1.5}.ow-kaart a.btn{text-decoration:none}.ow-del{color:var(--bad)}
 .mw-terug{margin-bottom:10px}.mw-res{display:flex;flex-direction:column;gap:4px;margin-top:6px}.mw-r{display:flex;flex-direction:column;gap:3px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 8px;color:var(--fg);font:14px var(--font);cursor:pointer;border-radius:0}.mw-r:hover{background:var(--soft)}.mw-r b{color:var(--blue);font-size:15px}.mw-rh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}.mw-rf{font-size:13px;color:var(--muted);line-height:1.5}.mw-r mark,.mw-page mark{background:rgba(39,159,218,.22);color:inherit;border-radius:3px;padding:0 1px}
 .ds-tb{width:100%;border-collapse:collapse;font-size:13px}.ds-tb th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}.ds-tb td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}.ds-tb tbody tr[data-ds]{cursor:pointer}.ds-tb tbody tr[data-ds]:hover td{background:var(--soft)}.ds-tb.sm td,.ds-tb.sm th{padding:5px 6px;font-size:12px}
@@ -694,8 +708,11 @@ body.klantmodus #ds-titel{font-size:30px}
 
     <section data-p="medewerkers" hidden>
       <div class="ph"><div><div class="eyebrow">Context</div><h1>Medewerkers</h1><div class="muted" style="font-size:13px;margin-top:4px">Hoe we werken bij FA. Per onderwerp: wat het is, hoe we het doen en wat juist niet.</div></div>
-        <div class="row" style="gap:8px"><input id="mw-zoek" type="search" placeholder="Zoek in alle pagina's" aria-label="Zoek in alle pagina's" style="width:300px;max-width:100%"><span id="mw-tools" hidden><button type="button" class="btn primary" id="mw-new">Nieuwe pagina</button></span></div></div>
-      <div class="mw-grid" style="margin-top:14px"><nav class="card mw-nav" id="mw-nav" aria-label="Hoofdstukken"></nav><div id="mw-body"></div></div>
+        <div class="row" id="mw-kop" style="gap:8px"><input id="mw-zoek" type="search" placeholder="Zoek in alle pagina's" aria-label="Zoek in alle pagina's" style="width:300px;max-width:100%"><span id="mw-tools" hidden><button type="button" class="btn primary" id="mw-new">Nieuwe pagina</button></span></div></div>
+      <div id="af-tabs" class="af-tabs" role="group" aria-label="Afdeling" hidden></div>
+      <div id="af-beheer" class="af-beheer" hidden><button type="button" class="af-link" id="af-lees">Inhoud inlezen</button><button type="button" class="af-link" id="af-leeg">Leeg skelet downloaden</button><button type="button" class="af-link" id="af-alles">Alles downloaden</button><input type="file" id="af-file" accept=".json,application/json" hidden></div>
+      <div id="af-view" hidden></div>
+      <div class="mw-grid" id="mw-algemeen" style="margin-top:14px"><nav class="card mw-nav" id="mw-nav" aria-label="Hoofdstukken"></nav><div id="mw-body"></div></div>
     </section>
 
     <section data-p="saleshub" hidden>
@@ -2126,6 +2143,7 @@ async function boot(){
 <script src="dossiers.js"></script>
 <script src="saleshub.js"></script>
 <script src="medewerkers.js"></script>
+<script src="afdelingen.js"></script>
 <script src="ontwikkeling.js"></script>
 <script src="mt.js"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
