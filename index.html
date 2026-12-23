@@ -1408,7 +1408,7 @@ function oTable(rows){if(!rows||!rows.length)return `<div class="empty">Geen off
 function byPerson(rows,key){const o={};(rows||[]).forEach(r=>{const p=r.e||"Onbekend";o[p]=o[p]||{n:0,w:0};o[p].n++;o[p].w+=r.w||0});
   return `<div class="row" style="gap:8px;margin-bottom:12px">${Object.entries(o).sort((a,b)=>b[1].w-a[1].w).map(([p,v])=>`<span class="chip">${esc(p)} · ${v.n} · ${eurK(v.w)}</span>`).join("")}</div>`}
 function openDetail(title,sub,html){openDrawer("detail",true);$("dr-title").textContent=title;$("detail").innerHTML=(sub?`<p class="muted" style="margin:0 0 14px;font-size:13px">${sub}</p>`:"")+html}
-function odooDetail(k){const o=S.odoo;if(!o)return;
+function odooDetail(k){if(k==="ordodoo")return ordOdooDetail();const o=S.odoo;if(!o)return;
   if(k==="week")return openDetail("Offertes verstuurd deze week",`${o.offertesWeek} offertes · ${eur(o.offertesWeekWaarde)}. Alleen verstuurde en bevestigde offertes, geen concepten.`,byPerson(o.offertesWeekLijst)+oTable(o.offertesWeekLijst));
   if(/^(vk|rl)20\d\d$/.test(k))return forecastDetail(k.slice(0,2),k.slice(2));
   if(k==="zonder")return zonderDetail();
@@ -1503,7 +1503,7 @@ function renderPortfolio(o){
     <div class="ph"><div><div class="eyebrow">Portefeuilles en forecast · week ${thisWk.w}</div><h2>Wat ligt er en wat komt er aan</h2></div>
       <div class="seg" id="tr-range">${[[8,"8 weken"],[13,"13 weken"],[26,"26 weken"],[0,"Alles"]].map(([v,l])=>`<button type="button" data-r="${v}" aria-pressed="${S.trendRange===v}">${l}</button>`).join("")}</div></div>
     <div class="eyebrow">Portefeuilles</div>
-    <div class="grid3c">${card("offerteportefeuille")}${card("ord")}</div>
+    <div class="grid3c">${card("offerteportefeuille")}${ordOdooCard()}</div>
     ${["2026","2027"].map(y=>`<div class="row between" style="margin-top:6px;flex-wrap:wrap;gap:4px"><span class="eyebrow">Forecast ${y}</span><span class="muted" style="font-size:12px">Verkoop = op sluitingsdatum · Realisatie = op opleverdatum</span></div>
     <div class="grid4">${card("fc"+y+"Ong")}${card("fc"+y+"Gew")}${card("rl"+y+"Ong")}${card("rl"+y+"Gew")}</div>`).join("")}
     ${z&&z.aantal?`<button class="card click-card" data-od="zonder" style="text-align:left;border-color:var(--warn,#E0A100)"><div class="row between"><span class="eyebrow">Niet in de forecast</span><span class="muted" style="font-size:12px">bekijk lijst</span></div>
@@ -1588,6 +1588,23 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="ord-form")return;
   const lopend=+vl||0,onHold=+vh||0;
   if(await save("orderportefeuille",datum,{datum,lopend,onHold,bedrag:lopend+onHold,notitie,door,createdAt})){toast("Orderportefeuille opgeslagen voor "+wkLabel(isoWeek(datum).key));$("ord-lopend").value="";$("ord-hold").value=""}});
 
+/* Orderportefeuille uit Odoo: berekend door n8n in projecten/orderportefeuille (niets opnieuw rekenen).
+   Vervangt sinds 23 dec de handmatige tegel; de handmatige weekstand blijft bestaan voor target, Financieel en overleg. */
+function ordOdooCard(){const O=S.projOrd;
+  const info=O&&O.uitleg?` <span aria-label="Uitleg" style="display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font-size:10px;font-weight:700;text-transform:none;vertical-align:1px">i</span>`:"";
+  if(!O)return `<div class="card pcard"><div class="eyebrow">Orderportefeuille</div><div class="stat num">–</div><div class="muted" style="font-size:12px">Nog geen data uit Odoo.</div></div>`;
+  const rij=(n,x)=>{x=x||{};return `<tr><td>${n}</td><td class="r num">${eur(x.lopend)}</td><td class="r num">${eur(x.onHold)}</td><td class="r num"><b>${eur(x.totaal)}</b></td></tr>`};
+  const nc=(O.nietCompleet||[]).length;
+  return `<button class="card click-card pcard" data-od="ordodoo"${O.uitleg?` title="${esc(O.uitleg+" Klik voor de projecten.")}"`:""} style="text-align:left"><div class="row between"><span class="eyebrow">Orderportefeuille${info}</span><span class="muted" style="font-size:12px">uit Odoo</span></div>
+    <div class="stat num">${eur((O.totaal||{}).totaal)}</div>
+    <table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:6px"><thead><tr class="muted"><th style="text-align:left;font-weight:600"></th><th class="r" style="font-weight:600">Lopend</th><th class="r" style="font-weight:600">On hold</th><th class="r" style="font-weight:600">Totaal</th></tr></thead><tbody>${rij("Design/voortraject",O.ontwerp)}${rij("Realisatie",O.realisatie)}</tbody></table>
+    ${nc?`<div style="font-size:12px;margin-top:6px;color:var(--warn)">Niet compleet: ${nc} ${nc===1?"project":"projecten"}</div>`:""}</button>`}
+function ordOdooDetail(){const O=S.projOrd;if(!O)return;
+  const L=[...(O.projecten||[])].sort((a,b)=>(+b.bedrag||0)-(+a.bedrag||0));const NC=O.nietCompleet||[];
+  const pc=v=>v==null?"–":Math.round(+v)+"%";
+  openDetail("Orderportefeuille",`${esc(O.uitleg||"")} Totaal ${eur((O.totaal||{}).totaal)}: lopend ${eur((O.totaal||{}).lopend)}, on hold ${eur((O.totaal||{}).onHold)}.`,
+    (NC.length?`<div style="background:var(--warnbg);color:var(--warn);border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:13px"><b>Niet compleet</b><ul style="margin:6px 0 0;padding-left:18px;display:grid;gap:3px">${NC.map(x=>`<li><b>${esc(x.naam||"")}</b>${x.order?` (${esc(x.order)})`:""}${x.reden?`: ${esc(x.reden)}`:""}</li>`).join("")}</ul></div>`:"")
+    +(L.length?`<div class="tbl"><table><thead><tr><th>Project</th><th>Soort</th><th>Status</th><th class="r">Marge</th><th class="r">Gefactureerd</th><th class="r">Bedrag</th></tr></thead><tbody>${L.map(p=>`<tr><td><b>${esc(p.naam||"")}</b></td><td>${esc(p.soort||"")}</td><td>${(()=>{const st=PJ_STATUS[p.status];return st?`<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${st[0]};margin-right:6px"></span>${esc(st[1])}`:esc(p.status||"")})()}</td><td class="r num">${p.marge!=null?eur(p.marge):"–"}</td><td class="r num">${pc(p.pctGefactureerd)}</td><td class="r num"><b>${eur(p.bedrag)}</b></td></tr>`).join("")}</tbody></table></div>`:`<div class="empty">Geen projecten.</div>`))}
 function renderOdoo(){
   const o=S.odoo,el=$("odoo");
   if(document.activeElement&&/^ord-/.test(document.activeElement.id||""))return;
@@ -2120,7 +2137,7 @@ async function boot(){
   // Leads met telt:false (dubbel of in Odoo samengevoegd, gemarkeerd door de leadcontrole) tellen nergens mee.
   const sub=(path,key)=>db.collection(path).onSnapshot(snap=>{let a=snap.docs.map(d=>({id:d.id,...d.data()})).filter(x=>key!=="leads"||x.telt!==false);if(key==="leads"){S.cac=a.find(x=>x.id==="cac")||null;a=samenEbooks(a.filter(x=>x.id!=="cac"))}S.all[key]=a;applyLand();render();if(!sub["_"+key]){sub["_"+key]=1;done()}},lost);
   sub("intakes","intakes");sub("marge","marge");sub("leads","leads");
-  db.collection("projecten").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="alle");S.projAll=d?d.data():null;applyLand();const cv=snap.docs.find(x=>x.id==="conversie-design");S.projConv=cv?cv.data():null;const vt=snap.docs.find(x=>x.id==="conversie-voortraject");S.projVt=vt?vt.data():null;const clv=snap.docs.find(x=>x.id==="clv");S.projClv=clv?clv.data():null;const cap=snap.docs.find(x=>x.id==="capaciteit");S.projCap=cap?cap.data():null;S.projConvMaand={};snap.docs.forEach(x=>{if(String(x.id).startsWith("conversie-maand-")){const v=x.data();if(v&&v.maand)S.projConvMaand[v.maand]=v}});render()},()=>{});
+  db.collection("projecten").onSnapshot(snap=>{const d=snap.docs.find(x=>x.id==="alle");S.projAll=d?d.data():null;applyLand();const cv=snap.docs.find(x=>x.id==="conversie-design");S.projConv=cv?cv.data():null;const vt=snap.docs.find(x=>x.id==="conversie-voortraject");const op=snap.docs.find(x=>x.id==="orderportefeuille");S.projOrd=op?op.data():null;S.projVt=vt?vt.data():null;const clv=snap.docs.find(x=>x.id==="clv");S.projClv=clv?clv.data():null;const cap=snap.docs.find(x=>x.id==="capaciteit");S.projCap=cap?cap.data():null;S.projConvMaand={};snap.docs.forEach(x=>{if(String(x.id).startsWith("conversie-maand-")){const v=x.data();if(v&&v.maand)S.projConvMaand[v.maand]=v}});render()},()=>{});
   db.collection("kosten").onSnapshot(snap=>{S.kosten=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection("odoo_trend").onSnapshot(snap=>{S.trend=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
   db.collection("orderportefeuille").onSnapshot(snap=>{S.orders=snap.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{});
