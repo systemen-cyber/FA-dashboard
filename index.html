@@ -470,6 +470,10 @@ nav.menu button.map.sub .chev{width:6px;height:6px}
 .mw-del{color:var(--bad)}
 .ow-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;align-items:stretch}.ow-kaart{display:flex;flex-direction:column;gap:6px}.ow-kaart h3{margin:0;font-size:17px}.ow-kaart p{margin:0 0 10px;line-height:1.5}.ow-kaart a.btn{text-decoration:none}.ow-del{color:var(--bad)}
 .mw-terug{margin-bottom:10px}.mw-res{display:flex;flex-direction:column;gap:4px;margin-top:6px}.mw-r{display:flex;flex-direction:column;gap:3px;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:12px 8px;color:var(--fg);font:14px var(--font);cursor:pointer;border-radius:0}.mw-r:hover{background:var(--soft)}.mw-r b{color:var(--blue);font-size:15px}.mw-rh{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700}.mw-rf{font-size:13px;color:var(--muted);line-height:1.5}.mw-r mark,.mw-page mark{background:rgba(39,159,218,.22);color:inherit;border-radius:3px;padding:0 1px}
+#dv-main,#dv-main>*{min-width:0}.ds-tb.dv-tb th{white-space:normal;vertical-align:bottom;padding:8px 6px}
+.dv-som{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}.dv-g{font-size:22px;font-weight:700;margin:2px 0}@media(max-width:700px){.dv-som{grid-template-columns:minmax(0,1fr)}}
+.ds-tb.dv-tb td{padding:3px 4px;vertical-align:top}.dv-tb input,.dv-tb select{padding:7px 8px;font-size:13px;background:transparent;border-color:transparent;border-radius:8px}.dv-tb input:hover,.dv-tb select:hover{border-color:var(--line)}.dv-tb input:focus{background:var(--bg);border-color:var(--blue)}.dv-tb .dv-r,#dv-lev .r{text-align:right}.dv-c{font-size:11px;color:var(--muted);text-align:right;padding:0 8px 4px}
+.dv-tb select.good{background:var(--goodbg);color:var(--good)}.dv-tb select.warn{background:var(--warnbg);color:var(--warn)}.dv-tb select.bad{background:var(--badbg);color:var(--bad)}.dv-tb option{background:var(--card);color:var(--fg)}.dv-del{background:none;border:0;color:var(--muted);font:600 14px var(--font);cursor:pointer;padding:7px 8px}.dv-del:hover{color:var(--bad)}
 .ds-tb{width:100%;border-collapse:collapse;font-size:13px}.ds-tb th{text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:8px 10px;border-bottom:1px solid var(--line)}.ds-tb td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}.ds-tb tbody tr[data-ds]{cursor:pointer}.ds-tb tbody tr[data-ds]:hover td{background:var(--soft)}.ds-tb.sm td,.ds-tb.sm th{padding:5px 6px;font-size:12px}
 #ds-tabs .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:4px;vertical-align:middle;background:var(--line)}#ds-tabs .dot.good{background:var(--good)}#ds-tabs .dot.warn{background:var(--warn)}#ds-tabs .dot.bad{background:var(--bad)}#ds-tabs button[aria-pressed="true"] .dot{box-shadow:0 0 0 2px #fff}
 .ds-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -524,6 +528,7 @@ body.klantmodus #ds-titel{font-size:30px}
     <button data-t="intakes"><svg><use href="#i-intake"/></svg>Intakes<span class="cnt" id="c-intakes">0</span></button>
     <button data-t="marge"><svg><use href="#i-euro"/></svg>Bruto marge</button>
     <button data-t="odoo"><svg><use href="#i-odoo"/></svg>Offertes &amp; pijplijn</button>
+    <button data-t="doorverwezen" class="fin-only" hidden><svg><use href="#i-leads"/></svg>Doorverwezen leads</button>
     </div>
     <button type="button" class="map sub" data-map="d-projecten" aria-expanded="true">Projecten<i class="chev"></i></button>
     <div class="mapc" data-mapc="d-projecten">
@@ -631,7 +636,7 @@ body.klantmodus #ds-titel{font-size:30px}
 
     <section data-p="intakes" hidden>
       <div class="ph"><div><div class="eyebrow">Sales</div><h1>Intakes</h1></div><button class="btn primary" data-new="intake"><svg><use href="#i-plus"/></svg>Intake toevoegen</button></div>
-      <div class="subnav" data-g="sales"><button data-t="intakes">Intakes</button><button data-t="marge">Bruto marge</button><button data-t="odoo">Offertes &amp; pijplijn</button></div>
+      <div class="subnav" data-g="sales"><button data-t="intakes">Intakes</button><button data-t="marge">Bruto marge</button><button data-t="odoo">Offertes &amp; pijplijn</button><button data-t="doorverwezen" class="fin-only" hidden>Doorverwezen leads</button></div>
       <div class="grid2">
         <div class="card"><h3>Per persoon</h3><div id="int-people" style="margin-top:10px"></div></div>
         <div class="card"><h3>Uitkomst</h3><div id="int-uitkomst" style="margin-top:10px"></div></div>
@@ -641,7 +646,7 @@ body.klantmodus #ds-titel{font-size:30px}
 
     <section data-p="marge" hidden>
       <div class="ph"><div><div class="eyebrow">Sales</div><h1>Bruto marge</h1></div><button class="btn primary" data-new="marge"><svg><use href="#i-plus"/></svg>Deal toevoegen</button></div>
-      <div class="subnav" data-g="sales"><button data-t="intakes">Intakes</button><button data-t="marge">Bruto marge</button><button data-t="odoo">Offertes &amp; pijplijn</button></div>
+      <div class="subnav" data-g="sales"><button data-t="intakes">Intakes</button><button data-t="marge">Bruto marge</button><button data-t="odoo">Offertes &amp; pijplijn</button><button data-t="doorverwezen" class="fin-only" hidden>Doorverwezen leads</button></div>
       <div class="grid2">
         <div class="card"><h3>Per persoon</h3><div id="mg-people" style="margin-top:10px"></div></div>
         <div class="card"><h3>Per soort</h3><div id="mg-soort" style="margin-top:10px"></div></div>
@@ -651,7 +656,7 @@ body.klantmodus #ds-titel{font-size:30px}
 
     <section data-p="odoo" hidden>
       <div class="ph"><div><div class="eyebrow">Sales · uit Odoo, elk half uur ververst</div><h1>Offertes &amp; pijplijn</h1></div></div>
-      <div class="subnav" data-g="sales"><button data-t="intakes">Intakes</button><button data-t="marge">Bruto marge</button><button data-t="odoo">Offertes &amp; pijplijn</button></div>
+      <div class="subnav" data-g="sales"><button data-t="intakes">Intakes</button><button data-t="marge">Bruto marge</button><button data-t="odoo">Offertes &amp; pijplijn</button><button data-t="doorverwezen" class="fin-only" hidden>Doorverwezen leads</button></div>
       <div class="banner" id="odoo-land" hidden>Offertes en pijplijn komen als totaal uit Odoo en zijn nog niet per land te filteren. Je ziet hier heel FA.</div>
       <div id="odoo"></div>
     </section>
@@ -684,6 +689,19 @@ body.klantmodus #ds-titel{font-size:30px}
           <div class="tbl" id="fin-cf-hist" style="margin-top:14px"></div></div>
         <div class="card"><h3>Cijfers invullen</h3><p class="muted" style="font-size:12px;margin:2px 0 10px">Per maand: gerealiseerd (uit Exact) of de begroting. Kosten als positief bedrag. Bij gerealiseerd kun je de netto-omzet uitsplitsen. Later halen we gerealiseerd automatisch uit Exact.</p>
           <form class="f" id="fin-inv-form" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))"><label>Maand<input id="fin-inv-maand" type="month" required></label><label>Soort<select id="fin-inv-soort"><option value="werkelijk">Gerealiseerd (Exact)</option><option value="begroting-50k">Begroting 50k resultaat</option><option value="begroting-100k">Begroting 100k resultaat</option></select></label><div class="full" id="fin-inv-fields" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div><div class="full row"><button class="btn primary" type="submit">Opslaan</button><span class="muted" style="font-size:12px" id="fin-inv-note"></span></div></form></div>
+      </div>
+    </section>
+
+    <section data-p="doorverwezen" hidden>
+      <div class="subnav" data-g="sales"><button data-t="intakes">Intakes</button><button data-t="marge">Bruto marge</button><button data-t="odoo">Offertes &amp; pijplijn</button><button data-t="doorverwezen" class="fin-only" hidden>Doorverwezen leads</button></div>
+      <div class="ph"><div><div class="eyebrow">Sales</div><h1>Doorverwezen leads</h1><div class="muted" style="font-size:13px;margin-top:4px">Klik in een cel om te bewerken, alles wordt automatisch bewaard. Commissie: vul een bedrag of een percentage van de ordergrootte in.</div></div></div>
+      <p id="dv-melding" class="muted" style="margin-top:14px">Laden…</p>
+      <div id="dv-main" hidden>
+        <div class="dv-som" id="dv-som"></div>
+        <div class="card" style="margin-top:14px"><div class="row between" style="margin-bottom:8px;gap:8px;flex-wrap:wrap"><input id="dv-zoek" type="search" placeholder="Zoek in alle kolommen" aria-label="Zoek in alle kolommen" style="max-width:260px"><div class="row" style="gap:8px"><button type="button" class="btn ghost" id="dv-plak-btn">Plakken uit Google Sheets</button><button type="button" class="btn primary" id="dv-new">Regel toevoegen</button></div></div>
+          <div id="dv-plak" hidden><textarea id="dv-plak-in" rows="5" aria-label="Regels uit Google Sheets" placeholder="Selecteer de tabel in de Google Sheet (met de kopregel), kopieer en plak hier"></textarea><div class="row between" style="margin:8px 0 14px;gap:8px"><span class="muted" id="dv-plak-info"></span><button type="button" class="btn primary" id="dv-plak-ok" disabled>Overnemen</button></div></div>
+          <div class="tbl" id="dv-tb"></div></div>
+        <div class="card" style="margin-top:14px"><h3>Commissie per leverancier</h3><div class="tbl" id="dv-lev"></div></div>
       </div>
     </section>
 
@@ -833,9 +851,10 @@ const TARGET_FIELDS=[
  ["kevin_intakes","Kevin","Intakes"],["kevin_bruto","Kevin","Bruto marge (€)"],["kevin_bruto_min","Kevin","Ondergrens bruto marge (€)"],
  ["lars_intakes","Lars","Gekwalificeerde intakes"],["lars_intakes_min","Lars","Ondergrens intakes"]];
 const MONTHS=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
-const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub","medewerkers","ontwikkeling","maandoverleg","kwartaaloverleg"];
+const TABS=["overzicht","leads","kosten","intakes","marge","odoo","targets","financieel","socials","projecten","dossiers","saleshub","medewerkers","ontwikkeling","maandoverleg","kwartaaloverleg","doorverwezen"];
 const MT_TABS=["financieel","maandoverleg","kwartaaloverleg"];
-const GROEP={leads:"marketing",kosten:"marketing",socials:"marketing",intakes:"sales",marge:"sales",odoo:"sales"};
+const ADMIN_TABS=[...MT_TABS,"doorverwezen"]; // alleen in het menu en Ctrl K voor admins
+const GROEP={leads:"marketing",kosten:"marketing",socials:"marketing",intakes:"sales",marge:"sales",odoo:"sales",doorverwezen:"sales"};
 const S={intakes:[],marge:[],leads:[],targets:{},odoo:null,trend:[],orders:[],trendRange:8,bronRange:"m",kosten:[],trendHide:{},month:null,tab:"overzicht",db:null,user:null,meId:null,meName:"",canEdit:false,readOnly:false,editInt:null,editMg:null,profielen:{},meAvatar:"",seen:null,celebrated:new Set(),loaded:false};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -1764,7 +1783,7 @@ let palSel=0,palItems=[];
 function palData(q){
   q=q.trim().toLowerCase();
   const acts=[["Nieuwe intake","#i-plus",()=>openDrawer("intake"),"actie"],["Bruto marge toevoegen","#i-plus",()=>openDrawer("marge"),"actie"],["Overige aanvraag toevoegen","#i-plus",()=>openDrawer("lead"),"actie"],["Mijn profiel en foto","#i-home",()=>openProfile(),"actie"],
-    ...TABS.filter(t=>S.canEdit||!MT_TABS.includes(t)).map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Cijfers & begroting",maandoverleg:"Maandoverleg",kwartaaloverleg:"Kwartaaloverleg",dossiers:"Klantdossiers",socials:"Socials",saleshub:"Sales Hub",medewerkers:"Medewerkers",ontwikkeling:"Ontwikkeling"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
+    ...TABS.filter(t=>S.canEdit||!ADMIN_TABS.includes(t)).map(t=>[{overzicht:"Overzicht",leads:"Leads & bronnen",kosten:"Kosten & rendement",intakes:"Intakes",marge:"Bruto marge",odoo:"Offertes & pijplijn",targets:"Targets",financieel:"Cijfers & begroting",maandoverleg:"Maandoverleg",kwartaaloverleg:"Kwartaaloverleg",dossiers:"Klantdossiers",socials:"Socials",saleshub:"Sales Hub",medewerkers:"Medewerkers",ontwikkeling:"Ontwikkeling",doorverwezen:"Doorverwezen leads"}[t],"#i-home",()=>showTab(t,true),"ga naar"])];
   const recs=[...S.intakes.map(i=>[i.klant,"#i-intake",()=>{showTab("intakes",true);editIntake(i.id)},"intake · "+(i.door||"")]),...S.marge.map(x=>[x.deal,"#i-euro",()=>{showTab("marge",true);editMarge(x.id)},eurK(x.bedrag)])];
   const all=q?[...acts,...recs].filter(a=>String(a[0]).toLowerCase().includes(q)||String(a[3]).toLowerCase().includes(q)):acts;
   return all.slice(0,12);
@@ -2173,6 +2192,7 @@ async function boot(){
 <script src="saleshub.js"></script>
 <script src="medewerkers.js"></script>
 <script src="ontwikkeling.js"></script>
+<script src="doorverwezen.js"></script>
 <script src="mt.js"></script>
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </body>
